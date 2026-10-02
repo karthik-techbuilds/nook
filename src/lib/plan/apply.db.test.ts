@@ -1,28 +1,15 @@
-// Runs plan imports against the real Supabase project as the two dev users.
+// Runs plan imports against the real Supabase project as two throwaway users.
 //   npm run test:db
-// Skipped by `npm test` (no env). Cleans up everything it creates.
+// Skipped by `npm test` (no env). Deletes its users, and so all their data, afterwards.
 import { readFileSync } from "node:fs";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createTestUser, dbTestsEnabled, deleteTestUsers, type TestUser } from "@/test/db";
 import { parsePlanText } from "./parse";
 import { computePreview, summarize, toDbPlan } from "./preview";
 import { loadCurrentState, loadMembers } from "./server";
 
-const env = process.env;
-const enabled = Boolean(env.SUPABASE_SECRET_KEY && env.DEV_LOGIN_PIN);
 const read = (f: string) => readFileSync(f, "utf8");
-
-async function signIn(username: string) {
-  const client = createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
-    auth: { persistSession: false },
-  });
-  const { data, error } = await client.auth.signInWithPassword({
-    email: `${username}@users.habit-tracker.app`,
-    password: env.DEV_LOGIN_PIN!,
-  });
-  if (error) throw error;
-  return { client, id: data.user.id };
-}
 
 // Same steps as the Import screen's "apply".
 async function importText(as: { client: SupabaseClient; id: string }, text: string, groupId: string | null) {
@@ -42,28 +29,15 @@ async function importText(as: { client: SupabaseClient; id: string }, text: stri
   return { preview, error };
 }
 
-describe.skipIf(!enabled)("apply_plan against Supabase", () => {
-  let me: Awaited<ReturnType<typeof signIn>>;
-  let mate: Awaited<ReturnType<typeof signIn>>;
+describe.skipIf(!dbTestsEnabled)("apply_plan against Supabase", () => {
+  let me: TestUser;
+  let mate: TestUser;
   let spaceId: string;
-  const admin = enabled
-    ? createClient(env.NEXT_PUBLIC_SUPABASE_URL!, env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } })
-    : (null as unknown as SupabaseClient);
-
-  async function wipe() {
-    const ids = [me?.id, mate?.id].filter(Boolean);
-    for (const t of ["habits", "recipes", "meal_slots", "prep_tasks", "grocery_items", "guide_pages", "plans", "plan_imports"]) {
-      await admin.from(t).delete().in("user_id", ids);
-    }
-    if (spaceId) await admin.from("groups").delete().eq("id", spaceId);
-  }
-
   beforeAll(async () => {
-    me = await signIn("dev_me");
-    mate = await signIn("dev_housemate");
-    await wipe();
+    me = await createTestUser("Me (test)");
+    mate = await createTestUser("Housemate (test)");
   });
-  afterAll(wipe);
+  afterAll(() => deleteTestUsers([me, mate]));
 
   it("imports the personal plan", async () => {
     const { preview, error } = await importText(me, read("plans/my-plan.json"), null);
@@ -108,7 +82,8 @@ describe.skipIf(!enabled)("apply_plan against Supabase", () => {
     const { data: space } = await me.client.from("groups").select("invite_code").eq("id", spaceId).single();
     await mate.client.rpc("join_group", { p_code: space!.invite_code });
 
-    const { error, preview } = await importText(me, read("plans/examples/sample-household-week.json"), spaceId);
+    const sample = read("plans/examples/sample-household-week.json").replaceAll("dev_me", me.username);
+    const { error, preview } = await importText(me, sample, spaceId);
     expect(error).toBeNull();
     expect(preview.meals?.after).toBe(17);
 
@@ -124,7 +99,7 @@ describe.skipIf(!enabled)("apply_plan against Supabase", () => {
       name: "House habits",
       habits: [
         { key: "sunday-prep", name: "Sunday prep done", completion: "any", schedule: { days: ["sun"] } },
-        { key: "evening-walk", name: "Evening walk together", participants: ["dev_me", "dev_housemate"] },
+        { key: "evening-walk", name: "Evening walk together", participants: [me.username, mate.username] },
       ],
     };
     const { error } = await importText(mate, JSON.stringify(plan), spaceId);

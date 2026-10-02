@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:db": "node --env-file=.env.local node_modules/vitest/vitest.mjs run src/lib/plan/apply.db.test.ts"
+    "test:db": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --no-file-parallelism src/lib/plan/apply.db.test.ts src/lib/checkins.db.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

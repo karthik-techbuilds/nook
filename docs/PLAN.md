@@ -1,6 +1,6 @@
 # MVP plan: meal prep, habits and shared spaces
 
-Status: draft for review · 2 Oct 2026
+Status: steps 1–2 built · 2 Oct 2026
 
 The first release does three things well:
 

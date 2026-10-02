@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Settings } from "lucide-react";
+import { FileDown, Settings } from "lucide-react";
 import { BottomNav } from "./nav";
 import { requireUser } from "@/lib/session";
 
@@ -9,13 +9,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <>
       <header className="mx-auto flex w-full max-w-lg items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <span className="font-semibold tracking-tight">Daybook</span>
-        <Link
-          href="/settings"
-          aria-label="Settings"
-          className="-mr-2 flex h-11 w-11 items-center justify-center rounded-xl text-muted"
-        >
-          <Settings size={20} aria-hidden />
-        </Link>
+        <span className="-mr-2 flex">
+          <Link
+            href="/import"
+            aria-label="Import a plan"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-muted"
+          >
+            <FileDown size={20} aria-hidden />
+          </Link>
+          <Link
+            href="/settings"
+            aria-label="Settings"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-muted"
+          >
+            <Settings size={20} aria-hidden />
+          </Link>
+        </span>
       </header>
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-4 px-4 pt-2 pb-28">{children}</main>
       <BottomNav />

@@ -23,12 +23,17 @@ export default async function TodayPage() {
         <h1 className={ui.h1}>Hi {profile?.display_name ?? "there"}</h1>
       </div>
 
-      <section className={`${ui.card} flex flex-col gap-2`}>
-        <h2 className={ui.h2}>Nothing to check in yet</h2>
-        <p className={ui.muted}>
-          Your habits and today&apos;s meals appear here once you import a plan. Plan import is the next thing being
-          built.
-        </p>
+      <section className={`${ui.card} flex flex-col gap-3`}>
+        <div className="flex flex-col gap-1">
+          <h2 className={ui.h2}>Check-ins are coming next</h2>
+          <p className={ui.muted}>
+            Import your plan now and see it on Habits and Meals. Ticking habits off here, with streaks, is the next step
+            being built.
+          </p>
+        </div>
+        <Link href="/import" className={ui.button}>
+          Import a plan
+        </Link>
       </section>
 
       {!spaceCount && (

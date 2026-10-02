@@ -1,0 +1,92 @@
+{
+  "format": "daybook.plan/v1",
+  "name": "Sample household week",
+  "notes": "A small example for testing shared meals. The \"for\" usernames are the dev test users; change them to real usernames before using this in a real space.",
+  "meals": {
+    "slots": ["breakfast", "lunch", "dinner"],
+    "days": {
+      "mon": [
+        { "slot": "breakfast", "title": "Overnight oats", "recipe": "overnight-oats" },
+        { "slot": "lunch", "title": "Office canteen", "for": ["dev_me"], "notes": "Sabzi first, then protein, small carb." },
+        { "slot": "dinner", "title": "Moong dal + rice", "recipe": "moong-dal" }
+      ],
+      "tue": [
+        { "slot": "breakfast", "title": "Overnight oats", "recipe": "overnight-oats" },
+        { "slot": "dinner", "title": "Paneer bhurji + rotis", "recipe": "paneer-bhurji" }
+      ],
+      "wed": [
+        { "slot": "breakfast", "title": "Overnight oats", "recipe": "overnight-oats" },
+        { "slot": "lunch", "title": "Office canteen", "for": ["dev_me"] },
+        { "slot": "dinner", "title": "Moong dal + rice", "recipe": "moong-dal", "notes": "Second dal batch" }
+      ],
+      "thu": [
+        { "slot": "breakfast", "title": "Overnight oats", "recipe": "overnight-oats" },
+        { "slot": "dinner", "title": "Paneer bhurji + rotis", "recipe": "paneer-bhurji" }
+      ],
+      "fri": [
+        { "slot": "breakfast", "title": "Overnight oats", "recipe": "overnight-oats" },
+        { "slot": "lunch", "title": "Office canteen", "for": ["dev_me"] },
+        { "slot": "dinner", "title": "Leftovers night" }
+      ],
+      "sat": [
+        { "slot": "breakfast", "title": "Poha (no onion)" },
+        { "slot": "dinner", "title": "Moong dal + rice", "recipe": "moong-dal" }
+      ],
+      "sun": [
+        { "slot": "breakfast", "title": "Overnight oats", "recipe": "overnight-oats" },
+        { "slot": "dinner", "title": "Paneer bhurji + rotis", "recipe": "paneer-bhurji" }
+      ]
+    }
+  },
+  "recipes": [
+    {
+      "key": "overnight-oats",
+      "title": "Overnight oats jars",
+      "servings": 5,
+      "minutes": 10,
+      "ingredients": ["2½ cups rolled oats", "2½ cups milk", "5 tbsp curd", "5 tbsp chia seeds", "Fruit to top on the day"],
+      "steps": "1. Divide oats, chia, milk and curd across 5 jars.\n2. Stir, lid, refrigerate.\n3. Top with fruit in the morning.",
+      "tags": ["vegetarian", "egg-free", "batch"],
+      "notes": "If weight stalls, cut the sweet toppings (dates, raisins, banana) first."
+    },
+    {
+      "key": "moong-dal",
+      "title": "Moong dal (Instant Pot)",
+      "servings": 4,
+      "minutes": 25,
+      "ingredients": ["1 cup yellow moong dal", "3 cups water", "1 tsp turmeric", "1 tsp salt", "1 tbsp ghee", "1 tsp cumin seeds", "Pinch of hing"],
+      "steps": "1. Rinse the dal twice.\n2. Pressure cook with water, turmeric and salt: 6 min high, 10 min natural release.\n3. Heat ghee, add cumin and hing, pour over the dal.",
+      "tags": ["vegetarian", "no-onion-garlic", "batch"]
+    },
+    {
+      "key": "paneer-bhurji",
+      "title": "Paneer bhurji (no onion)",
+      "servings": 2,
+      "minutes": 15,
+      "ingredients": ["200 g paneer, crumbled", "2 tomatoes, chopped", "1 capsicum, chopped", "½ tsp turmeric", "1 tsp cumin seeds", "1 tsp oil", "Coriander"],
+      "steps": "1. Heat oil, add cumin.\n2. Add tomato and capsicum, cook 5 min.\n3. Add turmeric, salt and paneer, cook 3 min.\n4. Finish with coriander.",
+      "tags": ["vegetarian", "no-onion-garlic", "high-protein"]
+    }
+  ],
+  "prep": [
+    { "title": "Soak tomorrow's dal", "minutes": 5, "day": "sat" },
+    { "title": "Overnight oats jars ×5", "minutes": 15, "day": "sun" },
+    { "title": "Moong dal batch", "minutes": 25, "day": "sun" },
+    { "title": "Chop vegetables for Mon–Wed", "minutes": 20, "day": "sun" },
+    { "title": "Crumble and box paneer", "minutes": 10, "day": "sun" }
+  ],
+  "groceries": [
+    { "name": "Rolled oats", "qty": "1 kg", "category": "Pantry" },
+    { "name": "Chia seeds", "qty": "100 g", "category": "Pantry" },
+    { "name": "Yellow moong dal", "qty": "1 kg", "category": "Pantry" },
+    { "name": "Poha", "qty": "500 g", "category": "Pantry" },
+    { "name": "Milk", "qty": "3 L", "category": "Dairy" },
+    { "name": "Curd", "qty": "500 g", "category": "Dairy" },
+    { "name": "Paneer", "qty": "600 g", "category": "Dairy" },
+    { "name": "Tomatoes", "qty": "1 kg", "category": "Vegetables" },
+    { "name": "Capsicum", "qty": "4", "category": "Vegetables" },
+    { "name": "Coriander", "qty": "2 bunches", "category": "Vegetables" },
+    { "name": "Bananas", "qty": 6, "category": "Fruit" },
+    { "name": "Seasonal fruit", "qty": "1 kg", "category": "Fruit" }
+  ]
+}

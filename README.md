@@ -1,6 +1,8 @@
-# Habit Tracker
+# Daybook
 
-A personal app for a small, close group of people to track daily habits, health & fitness, and personal expenses.
+A personal app for you and the people you live with: habits and streaks, weekly meal prep, and plans imported from Claude. Personal finances come later.
+
+The MVP plan and decisions are in [`docs/PLAN.md`](docs/PLAN.md).
 
 - **Private groups.** Each group sees only its own members and shared data. One person can be in several groups.
 - **Habits** — daily check-ins and streaks (scope TBD: personal-only vs. visible to the group).
@@ -9,7 +11,7 @@ A personal app for a small, close group of people to track daily habits, health 
 
 Stack: Next.js 16 (App Router), Supabase (auth + Postgres + row-level security).
 
-Only [`0001_init.sql`](supabase/migrations/0001_init.sql) exists so far — it sets up auth, profiles and groups. The habit/health/expense schemas come next, once their sharing rules are decided.
+Built so far: sign-in, the app shell, and spaces (create, invite, join, leave). Habits, meals and plan import come next (see the build order in the plan).
 
 ## Setup
 
@@ -39,4 +41,5 @@ node --env-file=.env.local scripts/reset-pin.mjs <username> <new 6-digit PIN>
 
 ## Notes
 - The secret key is used only in admin scripts (like PIN reset). Everything else runs as the signed-in user under row-level security.
-- To start a new group, use the Groups screen (once built). To invite people, share a group's invite code; an owner can reset a leaked invite.
+- In the app, a group is called a **space**. Create one under Spaces and share its invite link. An owner can replace a leaked link.
+- The placeholder sign-in domain stays `users.habit-tracker.app` after the rename, so existing accounts keep working.

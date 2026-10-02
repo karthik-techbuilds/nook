@@ -10,3 +10,7 @@ export const normalizeUsername = (raw: string) => raw.trim().toLowerCase().repla
 export const usernameToEmail = (username: string) => `${normalizeUsername(username)}@${DOMAIN}`;
 export const emailToUsername = (email: string | null | undefined) =>
   email?.endsWith(`@${DOMAIN}`) ? email.slice(0, -DOMAIN.length - 1) : null;
+
+// Where to go after sign-in. Only same-site paths, so ?next= can't send people elsewhere.
+export const safeNext = (next: unknown) =>
+  typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : "/";

@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Habit Tracker
 
-## Getting Started
+A personal app for a small, close group of people to track daily habits, health & fitness, and personal expenses.
 
-First, run the development server:
+- **Private groups.** Each group sees only its own members and shared data. One person can be in several groups.
+- **Habits** — daily check-ins and streaks (scope TBD: personal-only vs. visible to the group).
+- **Health & fitness** — logging weight, workouts, and other personal metrics (scope TBD).
+- **Expenses** — personal spending, possibly split/shared within a group (scope TBD).
 
+Stack: Next.js 16 (App Router), Supabase (auth + Postgres + row-level security).
+
+Only [`0001_init.sql`](supabase/migrations/0001_init.sql) exists so far — it sets up auth, profiles and groups. The habit/health/expense schemas come next, once their sharing rules are decided.
+
+## Setup
+
+### 1. Supabase
+1. Create a project on your **personal** Supabase account. Pick the Mumbai region (`ap-south-1`).
+2. Open **SQL Editor** and run each file in [`supabase/migrations/`](supabase/migrations/) in order (`0001`, `0002`, …).
+3. **Authentication → Sign In / Providers → Email:** keep it enabled and turn **Confirm email OFF**. Sign-in is username + 6-digit PIN; behind the scenes each username is a placeholder email that never receives mail, so nothing is ever sent and no SMTP is needed.
+4. Turn **Allow anonymous sign-ins** off (the app doesn't use them).
+5. **Authentication → URL Configuration.** Set the Site URL to your deployed URL.
+6. **Project Settings → API Keys.** Copy the URL, the publishable key and the secret key.
+
+### 2. Run locally
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local   # fill in the three values
+npm install
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 3. Deploy
+Import the repo into Vercel on your personal account and add the same three environment variables.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Forgot PIN
+There's no email, so PIN resets are done by whoever runs the app:
+```bash
+node --env-file=.env.local scripts/reset-pin.mjs <username> <new 6-digit PIN>
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Notes
+- The secret key is used only in admin scripts (like PIN reset). Everything else runs as the signed-in user under row-level security.
+- To start a new group, use the Groups screen (once built). To invite people, share a group's invite code; an owner can reset a leaked invite.

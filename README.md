@@ -11,7 +11,7 @@ The MVP plan and decisions are in [`docs/PLAN.md`](docs/PLAN.md).
 
 Stack: Next.js 16 (App Router), Supabase (auth + Postgres + row-level security).
 
-Built so far: sign-in, the app shell, spaces (create, invite, join, leave), and **plan import**: paste a `daybook.plan/v1` file from Claude, preview the changes, apply. **Today** is the daily check-in: tap to tick, "Minimum" for a scaled-down day, counts for things like water, streaks with "don't miss twice", energy and sleep, and yesterday stays editable. **Habits** shows streaks, an 8-week calendar, pause and join/leave for shared habits. Meals is read-only for now.
+Built so far: sign-in, the app shell, spaces (create, invite, join, leave), and **plan import**: paste a `daybook.plan/v1` file from Claude, preview the changes, apply. **Today** is the daily check-in: tap to tick, "Minimum" for a scaled-down day, counts for things like water, streaks with "don't miss twice", energy and sleep, and yesterday stays editable. **Habits** shows streaks, an 8-week calendar, pause and join/leave for shared habits. **Meals** has Week, Prep, Groceries and Guide tabs: prep and grocery ticks are shared live with housemates, prep steps have timers, and the grocery list copies as text for Instamart or WhatsApp.
 
 - Plan format, including instructions for Claude: [`docs/plan-format.md`](docs/plan-format.md)
 - Your starting plan: [`plans/my-plan.json`](plans/my-plan.json). A sample shared week: [`plans/examples/sample-household-week.json`](plans/examples/sample-household-week.json)
@@ -39,7 +39,7 @@ Import the repo into Vercel on your personal account and add the same three envi
 ## Tests
 ```bash
 npm test          # unit tests (plan format, preview)
-npm run test:db   # imports and check-ins against your Supabase project, as throwaway users it deletes afterwards
+npm run test:db   # imports, check-ins and live groceries against your Supabase project, as throwaway users it deletes afterwards
 ```
 
 ## Forgot PIN

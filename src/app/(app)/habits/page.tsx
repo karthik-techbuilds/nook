@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Flame } from "lucide-react";
 import { endPause, joinHabit, leaveHabit } from "../checkin-actions";
 import { PauseForm } from "./pause-form";
+import { Markdown } from "@/components/markdown";
 import { ui } from "@/components/ui";
 import { isYours, loadHabits, loadProfile, todayFor, type HabitView } from "@/lib/checkins";
 import { addDays, daysBetween, formatDay, weekStart } from "@/lib/dates";
@@ -143,7 +144,7 @@ export default async function HabitsPage() {
                 <div className="mt-3 flex flex-col gap-3">
                   {isYours(h) && <Calendar days={h.calendar} />}
                   {h.minimum && <p className="text-sm">Minimum version: {h.minimum}</p>}
-                  {h.notes && <p className={`${ui.muted} whitespace-pre-wrap`}>{h.notes}</p>}
+                  {h.notes && <Markdown className="text-sm text-muted">{h.notes}</Markdown>}
 
                   {own.map((p) => (
                     <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl bg-notice-soft px-3 py-2 text-sm text-notice">

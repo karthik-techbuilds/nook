@@ -43,6 +43,22 @@ export function PreviewCard({ preview: p, planName, destinationLabel }: { previe
           </Row>
         )}
 
+        {p.goals && (
+          <Row title="Goals">
+            {p.goals.added.length > 0 && <span>New: {list(p.goals.added)}</span>}
+            {p.goals.updated.length > 0 && <span>Updated: {list(p.goals.updated)}</span>}
+            {p.goals.achieved.length > 0 && <span>Marked achieved: {list(p.goals.achieved)}</span>}
+            {p.goals.reopened.length > 0 && <span>Reopened: {list(p.goals.reopened)}</span>}
+          </Row>
+        )}
+
+        {p.todos && (
+          <Row title="To-dos">
+            {p.todos.added.length > 0 && <span>Adds: {list(p.todos.added)}</span>}
+            {p.todos.alreadyOpen > 0 && <span>{p.todos.alreadyOpen} already on your list, left as they are</span>}
+          </Row>
+        )}
+
         {p.meals && (
           <Row title="Meals">
             <span>

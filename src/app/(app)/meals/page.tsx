@@ -73,7 +73,7 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
 
   const [profile, slots, recipes, prep, groceries, guide, people] = await Promise.all([
     loadProfile(supabase, userId),
-    supabase.from("meal_slots").select("id, weekday, slot, title, recipe_key, for_users, notes, sort").eq("scope_id", scopeId),
+    supabase.from("meal_slots").select("id, weekday, slot, title, recipe_key, for_users, kcal, protein_g, notes, sort").eq("scope_id", scopeId),
     supabase.from("recipes").select("id, key, title, servings, minutes, ingredients, steps, tags, notes").eq("scope_id", scopeId).order("title"),
     supabase.from("prep_tasks").select("id, title, minutes, day, notes, done_by, done_at").eq("scope_id", scopeId).order("sort"),
     supabase.from("grocery_items").select("id, name, qty, category, notes, checked_by, checked_at").eq("scope_id", scopeId).order("sort"),
@@ -112,7 +112,7 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
               href={href({ scope: s.scope_id })}
               aria-current={s.scope_id === scopeId ? "page" : undefined}
               className={`h-9 shrink-0 rounded-full border px-3 text-sm leading-8 ${
-                s.scope_id === scopeId ? "border-accent bg-accent-soft text-accent" : "border-border text-muted"
+                s.scope_id === scopeId ? "border-meals bg-meals-soft text-meals" : "border-border text-muted"
               }`}
             >
               {s.label}
@@ -141,9 +141,15 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
                   .sort((a, b) => order(a.slot) - order(b.slot) || a.sort - b.sort);
                 return (
                   <details key={day} open={day === today} className="py-2">
-                    <summary className="flex h-9 cursor-pointer list-none items-center justify-between font-medium">
-                      {DAY_LONG[day]}
-                      {day === today ? <span className="text-sm text-accent">Today</span> : <span className="text-sm text-muted">{meals.length}</span>}
+                    <summary className="flex h-9 cursor-pointer list-none items-center justify-between gap-3 font-medium">
+                      <span className="flex-1">{DAY_LONG[day]}</span>
+                      {meals.some((m) => m.kcal !== null) && (
+                        <span className="text-xs font-normal tabular-nums text-muted">
+                          {Math.round(meals.reduce((s, m) => s + Number(m.kcal ?? 0), 0)).toLocaleString("en-IN")} kcal
+                          {meals.some((m) => m.protein_g !== null) && ` · ${Math.round(meals.reduce((s, m) => s + Number(m.protein_g ?? 0), 0))} g`}
+                        </span>
+                      )}
+                      {day === today ? <span className="text-sm text-meals">Today</span> : <span className="text-sm text-muted">{meals.length}</span>}
                     </summary>
                     {meals.length === 0 ? (
                       <p className={ui.muted}>Nothing planned.</p>
@@ -151,7 +157,14 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
                       <ul className="flex flex-col gap-2 pb-1">
                         {meals.map((m) => (
                           <li key={m.id} className="flex flex-col">
-                            <span className="text-xs uppercase tracking-wide text-muted">{m.slot}</span>
+                            <span className="flex justify-between gap-3 text-xs uppercase tracking-wide text-muted">
+                              {m.slot}
+                              {(m.kcal !== null || m.protein_g !== null) && (
+                                <span className="normal-case tracking-normal tabular-nums">
+                                  {[m.kcal !== null && `${Math.round(m.kcal)} kcal`, m.protein_g !== null && `${Math.round(m.protein_g)} g protein`].filter(Boolean).join(" · ")}
+                                </span>
+                              )}
+                            </span>
                             <span>
                               {m.recipe_key && recipeKeys.has(m.recipe_key) ? (
                                 <a href={`#recipe-${m.recipe_key}`} className="underline decoration-border underline-offset-4">

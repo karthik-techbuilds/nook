@@ -5,7 +5,15 @@ import { computePreview, toDbPlan, unknownUsernames, type CurrentState } from ".
 
 const base = { format: "daybook.plan/v1", name: "Test plan" };
 const parse = (obj: object) => parsePlanText(JSON.stringify({ ...base, ...obj }));
-const empty: CurrentState = { habits: [], recipeKeys: [], guideTitles: [], counts: { meals: 0, prep: 0, groceries: 0 } };
+const empty: CurrentState = {
+  habits: [],
+  goals: [],
+  openTodoTitles: [],
+  startsOn: null,
+  recipeKeys: [],
+  guideTitles: [],
+  counts: { meals: 0, prep: 0, groceries: 0 },
+};
 
 describe("plan files in the repo", () => {
   const files = ["plans/my-plan.json", "plans/examples/sample-household-week.json"];
@@ -90,9 +98,9 @@ describe("computePreview", () => {
   const current: CurrentState = {
     ...empty,
     habits: [
-      { key: "gym", name: "Gym", schedule: "daily", time_of_day: "07:45:00", minimum: null, protected: false, completion: "each", measure: { type: "check" }, notes: null, archived_at: null },
-      { key: "read", name: "Read", schedule: "daily", time_of_day: null, minimum: null, protected: false, completion: "each", measure: { type: "check" }, notes: null, archived_at: null },
-      { key: "old", name: "Old habit", schedule: "daily", time_of_day: null, minimum: null, protected: false, completion: "each", measure: { type: "check" }, notes: null, archived_at: "2026-09-01" },
+      { key: "gym", name: "Gym", schedule: "daily", time_of_day: "07:45:00", minimum: null, protected: false, completion: "each", measure: { type: "check" }, day_notes: {}, from_week: null, notes: null, archived_at: null },
+      { key: "read", name: "Read", schedule: "daily", time_of_day: null, minimum: null, protected: false, completion: "each", measure: { type: "check" }, day_notes: {}, from_week: null, notes: null, archived_at: null },
+      { key: "old", name: "Old habit", schedule: "daily", time_of_day: null, minimum: null, protected: false, completion: "each", measure: { type: "check" }, day_notes: {}, from_week: null, notes: null, archived_at: "2026-09-01" },
     ],
   };
 
@@ -115,6 +123,37 @@ describe("computePreview", () => {
     });
   });
 
+  it("keeps notes the file leaves out, and clears them with an empty string", () => {
+    const withNotes = { ...current, habits: current.habits.map((h) => ({ ...h, notes: h.key === "gym" ? "Written in the app" : null })) };
+    const left = parse({ habits: [{ key: "gym", name: "Gym", time: "07:45" }, { key: "read", name: "Read" }] });
+    const cleared = parse({ habits: [{ key: "gym", name: "Gym", time: "07:45", notes: "" }, { key: "read", name: "Read" }] });
+    if (!left.ok || !cleared.ok) throw new Error();
+    expect(computePreview(left.plan, withNotes, false).habits?.changed).toEqual([]);
+    expect(computePreview(cleared.plan, withNotes, false).habits?.changed).toEqual([{ name: "Gym", fields: ["notes"] }]);
+  });
+
+  it("notices day notes and start weeks", () => {
+    const r = parse({ habits: [{ key: "gym", name: "Gym", time: "07:45", dayNotes: { mon: "Upper push" }, fromWeek: 2 }, { key: "read", name: "Read" }] });
+    if (!r.ok) throw new Error(r.errors.join());
+    const p = computePreview(r.plan, current, false);
+    expect(p.habits?.changed).toEqual([{ name: "Gym", fields: ["day notes", "start week"] }]);
+    expect(p.warnings.join(" ")).toMatch(/fromWeek/);
+  });
+
+  it("previews goals and skips to-dos that are already open", () => {
+    const state = { ...current, goals: [{ key: "run-5k", done_at: null }], openTodoTitles: ["Buy a scale"] };
+    const r = parse({
+      goals: [{ key: "run-5k", title: "Run 5k", done: true }, { key: "lose-6kg", title: "Lose 6 kg", by: "2027-02-20", habits: ["gym", "swim"] }],
+      todos: [{ title: "Buy a scale" }, { title: "Book a health check", goal: "lose-6kg" }, { title: "Join a club", goal: "nope" }],
+    });
+    if (!r.ok) throw new Error(r.errors.join());
+    const p = computePreview(r.plan, state, false);
+    expect(p.goals).toEqual({ added: ["Lose 6 kg"], updated: ["Run 5k"], achieved: ["Run 5k"], reopened: [] });
+    expect(p.todos).toEqual({ added: ["Book a health check", "Join a club"], alreadyOpen: 1 });
+    expect(p.warnings.join(" ")).toMatch(/habits that don't exist here: swim/);
+    expect(p.warnings.join(" ")).toMatch(/goals that don't exist here: nope/);
+  });
+
   it("treats a re-import of the same plan as no change", () => {
     const r = parse({ habits: [{ key: "gym", name: "Gym", time: "07:45" }, { key: "read", name: "Read" }] });
     if (!r.ok) throw new Error();
@@ -129,6 +168,20 @@ describe("computePreview", () => {
     expect(p.warnings.join(" ")).toMatch(/recipes that don't exist yet: dal/);
     expect(p.warnings.join(" ")).toMatch(/1000 kcal/);
     expect(p.meals).toEqual({ before: 0, after: 1 });
+  });
+});
+
+describe("new plan fields", () => {
+  it("accepts meal kcal and protein, and rejects bad day notes", () => {
+    expect(parse({ meals: { days: { mon: [{ slot: "lunch", title: "Dal", kcal: 450, proteinG: 22.5 }] } } }).ok).toBe(true);
+    const r = parse({ habits: [{ key: "gym", name: "Gym", dayNotes: { monday: "Push" } }] });
+    expect(r.ok).toBe(false);
+  });
+
+  it("rejects the same to-do twice in one file", () => {
+    const r = parse({ todos: [{ title: "Buy a scale" }, { title: "Buy a scale" }] });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors[0]).toMatch(/used twice/);
   });
 });
 

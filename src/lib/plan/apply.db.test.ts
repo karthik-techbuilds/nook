@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestUser, dbTestsEnabled, deleteTestUsers, type TestUser } from "@/test/db";
 import { importText } from "@/test/import";
+import { exportPlan } from "./export";
 
 const read = (f: string) => readFileSync(f, "utf8");
 
@@ -98,5 +99,68 @@ describe.skipIf(!dbTestsEnabled)("apply_plan against Supabase", () => {
     // The habits-only import above didn't clear the household meals.
     const { count } = await me.client.from("meal_slots").select("id", { count: "exact", head: true }).eq("scope_id", spaceId);
     expect(count).toBe(17);
+  });
+
+  it("keeps notes written in the app when a plan leaves them out", async () => {
+    await me.client.from("habits").update({ notes: "My own cue" }).eq("scope_id", me.id).eq("key", "reading");
+    const plan = JSON.parse(read("plans/my-plan.json"));
+    const { preview } = await importText(me, JSON.stringify(plan), null);
+    expect(preview.habits?.changed).toEqual([]);
+    const { data } = await me.client.from("habits").select("notes").eq("scope_id", me.id).eq("key", "reading").single();
+    expect(data?.notes).toBe("My own cue");
+
+    plan.habits.find((h: { key: string }) => h.key === "reading").notes = "";
+    await importText(me, JSON.stringify(plan), null);
+    const { data: cleared } = await me.client.from("habits").select("notes").eq("scope_id", me.id).eq("key", "reading").single();
+    expect(cleared?.notes).toBeNull();
+  });
+
+  it("stores day notes, start weeks, meal nutrition, goals and to-dos, and exports them back unchanged", async () => {
+    const plan = {
+      format: "daybook.plan/v1",
+      name: "Extras",
+      habits: [{ key: "swim", name: "Swim", fromWeek: 6, dayNotes: { wed: "Pool, 30 min" } }],
+      meals: { days: { mon: [{ slot: "lunch", title: "Dal + rice", kcal: 520, proteinG: 21.5 }] } },
+      goals: [{ key: "lose-6kg", title: "Lose 6 kg", by: "2027-02-20", habits: ["swim"], notes: "Slow and steady" }],
+      todos: [{ title: "Buy a scale", due: "2026-10-10", goal: "lose-6kg" }, { title: "Book a health check" }],
+    };
+    const first = await importText(mate, JSON.stringify(plan), null);
+    expect(first.error).toBeNull();
+    expect(first.preview.goals?.added).toEqual(["Lose 6 kg"]);
+    expect(first.preview.todos?.added).toHaveLength(2);
+
+    const exported = await exportPlan(mate.client, { userId: mate.id });
+    expect(exported).toMatchObject({
+      habits: [{ key: "swim", fromWeek: 6, dayNotes: { wed: "Pool, 30 min" } }],
+      meals: { days: { mon: [{ title: "Dal + rice", kcal: 520, proteinG: 21.5 }] } },
+      goals: [{ key: "lose-6kg", by: "2027-02-20", habits: ["swim"], notes: "Slow and steady" }],
+      todos: [{ title: "Buy a scale", due: "2026-10-10", goal: "lose-6kg" }, { title: "Book a health check" }],
+    });
+
+    const again = await importText(mate, JSON.stringify(exported), null);
+    expect(again.preview.habits).toMatchObject({ added: [], changed: [], unchanged: 1 });
+    expect(again.preview.todos).toEqual({ added: [], alreadyOpen: 2 });
+    const { count } = await mate.client.from("todos").select("id", { count: "exact", head: true }).eq("scope_id", mate.id);
+    expect(count).toBe(2);
+  });
+
+  it("marks a goal achieved from a plan, and keeps it when the field is left out", async () => {
+    const base = { format: "daybook.plan/v1", name: "Extras" };
+    await importText(mate, JSON.stringify({ ...base, goals: [{ key: "lose-6kg", title: "Lose 6 kg", done: true }] }), null);
+    const { data: done } = await mate.client.from("goals").select("done_at, notes").eq("key", "lose-6kg").single();
+    expect(done?.done_at).not.toBeNull();
+    expect(done?.notes).toBe("Slow and steady");
+
+    await importText(mate, JSON.stringify({ ...base, goals: [{ key: "lose-6kg", title: "Lose 6 kg" }] }), null);
+    const { data: still } = await mate.client.from("goals").select("done_at").eq("key", "lose-6kg").single();
+    expect(still?.done_at).toBe(done?.done_at);
+  });
+
+  it("keeps goals and to-dos private, and shares a space's with its members", async () => {
+    const { data: theirs } = await me.client.from("todos").select("id").eq("scope_id", mate.id);
+    expect(theirs).toEqual([]);
+    await me.client.from("todos").insert({ group_id: spaceId, title: "Descale the kettle", created_by: me.id });
+    const { data: shared } = await mate.client.from("todos").select("title").eq("scope_id", spaceId);
+    expect(shared).toEqual([{ title: "Descale the kettle" }]);
   });
 });

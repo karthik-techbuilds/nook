@@ -6,8 +6,8 @@ import { ui } from "@/components/ui";
 
 type DayLog = { energy: number | null; sleepHours: number | null };
 
-// Optional: energy (1–10) and last night's sleep. One tap each.
-export function DayLogCard({ date, initial }: { date: string; initial: DayLog }) {
+// Optional: energy (1–10) and last night's sleep. One tap each. Sits inside the check-in card on Today.
+export function DayLogFields({ date, initial }: { date: string; initial: DayLog }) {
   const [, startTransition] = useTransition();
   const [log, setLog] = useOptimistic<DayLog, Partial<DayLog>>(initial, (cur, patch) => ({ ...cur, ...patch }));
   const [sleep, setSleep] = useState(initial.sleepHours?.toString() ?? "");
@@ -25,7 +25,7 @@ export function DayLogCard({ date, initial }: { date: string; initial: DayLog })
   };
 
   return (
-    <section className={`${ui.card} flex flex-col gap-3`}>
+    <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1.5">
         <span className={ui.label}>Energy</span>
         <div className="grid grid-cols-10 gap-1">
@@ -36,7 +36,7 @@ export function DayLogCard({ date, initial }: { date: string; initial: DayLog })
               onClick={() => save({ energy: log.energy === n ? null : n })}
               aria-pressed={log.energy === n}
               className={`h-11 rounded-lg text-sm tabular-nums ${
-                log.energy === n ? "bg-accent font-medium text-on-accent" : "border border-border text-muted"
+                log.energy === n ? "bg-checkin font-medium text-surface" : "border border-border text-muted"
               }`}
             >
               {n}
@@ -59,6 +59,6 @@ export function DayLogCard({ date, initial }: { date: string; initial: DayLog })
           <span className={ui.muted}>hours</span>
         </span>
       </label>
-    </section>
+    </div>
   );
 }

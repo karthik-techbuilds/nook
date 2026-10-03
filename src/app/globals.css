@@ -1,32 +1,72 @@
 @import "tailwindcss";
 
-/* Calm palette: warm neutrals, one green accent, no red anywhere. */
+/* Calm palette: warm neutrals, one accent, a soft hue per section, no red anywhere.
+   Each token holds its light and dark value (light-dark), so a theme is one block.
+   Settings → Appearance sets data-mode, data-accent and data-sections on <html>
+   (src/lib/theme.ts); the inline script in app/layout.tsx applies them before paint. */
 :root {
-  --background: #f7f6f3;
-  --surface: #ffffff;
-  --foreground: #1c1b19;
-  --muted: #6b6862;
-  --border: #e4e1da;
-  --accent: #2f7d5b;
-  --accent-soft: #e3f1ea;
-  --on-accent: #ffffff;
-  --notice: #9a6b14;
-  --notice-soft: #f8efdc;
+  color-scheme: light dark;
+
+  --background: light-dark(#f7f6f3, #121211);
+  --surface: light-dark(#ffffff, #1c1c1a);
+  --foreground: light-dark(#1c1b19, #ecebe7);
+  --muted: light-dark(#6b6862, #9c9992);
+  --border: light-dark(#e4e1da, #2e2d2a);
+  --notice: light-dark(#9a6b14, #e2b65c);
+  --notice-soft: light-dark(#f8efdc, #33291a);
+
+  /* Accent: Sage (default) */
+  --accent: light-dark(#2f7d5b, #6cc59b);
+  --accent-soft: light-dark(#e3f1ea, #1f3329);
+  --on-accent: light-dark(#ffffff, #0d1f16);
+
+  /* Sections. Habits follow the accent. */
+  --habits: var(--accent);
+  --habits-soft: var(--accent-soft);
+  --todos: light-dark(#2f64a8, #86b4ec);
+  --todos-soft: light-dark(#e5eefa, #1b2a3d);
+  --meals: light-dark(#a8571c, #eda36b);
+  --meals-soft: light-dark(#faeadd, #382518);
+  --goals: light-dark(#6c47a3, #bb9ee6);
+  --goals-soft: light-dark(#efe9f8, #2a2140);
+  --checkin: light-dark(#13737b, #6cc4c9);
+  --checkin-soft: light-dark(#ddf0f1, #142e2e);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #121211;
-    --surface: #1c1c1a;
-    --foreground: #ecebe7;
-    --muted: #9c9992;
-    --border: #2e2d2a;
-    --accent: #6cc59b;
-    --accent-soft: #1f3329;
-    --on-accent: #0d1f16;
-    --notice: #e2b65c;
-    --notice-soft: #33291a;
-  }
+:root[data-mode="light"] { color-scheme: light; }
+:root[data-mode="dark"] { color-scheme: dark; }
+
+:root[data-accent="ocean"] {
+  --accent: light-dark(#1f6a9a, #6db7e4);
+  --accent-soft: light-dark(#e1eef7, #172d3c);
+  --on-accent: light-dark(#ffffff, #0a1c28);
+}
+:root[data-accent="plum"] {
+  --accent: light-dark(#80467f, #d39bd1);
+  --accent-soft: light-dark(#f4e8f3, #34203a);
+  --on-accent: light-dark(#ffffff, #261024);
+}
+:root[data-accent="marigold"] {
+  --accent: light-dark(#94620b, #e9b75c);
+  --accent-soft: light-dark(#f8eedb, #352a16);
+  --on-accent: light-dark(#ffffff, #241804);
+}
+:root[data-accent="graphite"] {
+  --accent: light-dark(#3d4756, #b8c3d2);
+  --accent-soft: light-dark(#e9ecf0, #262b33);
+  --on-accent: light-dark(#ffffff, #161a20);
+}
+
+/* "Calm" sections: every section in the accent colour. */
+:root[data-sections="calm"] {
+  --todos: var(--accent);
+  --todos-soft: var(--accent-soft);
+  --meals: var(--accent);
+  --meals-soft: var(--accent-soft);
+  --goals: var(--accent);
+  --goals-soft: var(--accent-soft);
+  --checkin: var(--accent);
+  --checkin-soft: var(--accent-soft);
 }
 
 @theme inline {
@@ -40,6 +80,16 @@
   --color-on-accent: var(--on-accent);
   --color-notice: var(--notice);
   --color-notice-soft: var(--notice-soft);
+  --color-habits: var(--habits);
+  --color-habits-soft: var(--habits-soft);
+  --color-todos: var(--todos);
+  --color-todos-soft: var(--todos-soft);
+  --color-meals: var(--meals);
+  --color-meals-soft: var(--meals-soft);
+  --color-goals: var(--goals);
+  --color-goals-soft: var(--goals-soft);
+  --color-checkin: var(--checkin);
+  --color-checkin-soft: var(--checkin-soft);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }

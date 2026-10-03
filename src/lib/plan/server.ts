@@ -16,11 +16,14 @@ export async function loadDestinations(supabase: SupabaseClient): Promise<Destin
 export async function loadCurrentState(supabase: SupabaseClient, scopeId: string): Promise<CurrentState> {
   const count = (table: string) =>
     supabase.from(table).select("id", { count: "exact", head: true }).eq("scope_id", scopeId);
-  const [habits, recipes, guide, meals, prep, groceries] = await Promise.all([
+  const [habits, goals, todos, plan, recipes, guide, meals, prep, groceries] = await Promise.all([
     supabase
       .from("habits")
-      .select("key, name, schedule, time_of_day, minimum, protected, completion, measure, notes, archived_at")
+      .select("key, name, schedule, time_of_day, minimum, protected, completion, measure, day_notes, from_week, notes, archived_at")
       .eq("scope_id", scopeId),
+    supabase.from("goals").select("key, done_at").eq("scope_id", scopeId),
+    supabase.from("todos").select("title").eq("scope_id", scopeId).is("done_at", null),
+    supabase.from("plans").select("starts_on").eq("scope_id", scopeId).maybeSingle(),
     supabase.from("recipes").select("key").eq("scope_id", scopeId),
     supabase.from("guide_pages").select("title").eq("scope_id", scopeId),
     count("meal_slots"),
@@ -29,6 +32,9 @@ export async function loadCurrentState(supabase: SupabaseClient, scopeId: string
   ]);
   return {
     habits: habits.data ?? [],
+    goals: goals.data ?? [],
+    openTodoTitles: (todos.data ?? []).map((t) => t.title),
+    startsOn: plan.data?.starts_on ?? null,
     recipeKeys: (recipes.data ?? []).map((r) => r.key),
     guideTitles: (guide.data ?? []).map((g) => g.title),
     counts: { meals: meals.count ?? 0, prep: prep.count ?? 0, groceries: groceries.count ?? 0 },

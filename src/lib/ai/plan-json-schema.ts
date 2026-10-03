@@ -9,7 +9,10 @@ const strings = { type: "array", items: str };
 const weekday = { type: "string", enum: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] };
 const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: "object", properties, required });
 
-const mealSlot = obj({ slot: str, title: str, recipe: { ...str, description: "a recipe key" }, notes: md }, ["slot", "title"]);
+const mealSlot = obj(
+  { slot: str, title: str, recipe: { ...str, description: "a recipe key" }, kcal: { type: "number" }, proteinG: { type: "number" }, notes: md },
+  ["slot", "title"],
+);
 
 export const planJsonSchema = obj(
   {
@@ -44,6 +47,8 @@ export const planJsonSchema = obj(
               obj({ type: { type: "string", enum: ["count"] }, target: { type: "integer", minimum: 1 }, unit: str }, ["type", "target"]),
             ],
           },
+          dayNotes: { ...obj(Object.fromEntries(weekday.enum.map((d) => [d, str]))), description: "what this habit means on each weekday, e.g. the workout split" },
+          fromWeek: { type: "integer", minimum: 1, description: "the plan week this habit starts in" },
           notes: md,
         },
         ["key", "name"],

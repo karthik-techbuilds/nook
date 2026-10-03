@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download } from "lucide-react";
+import { Appearance } from "./appearance";
 import { DeleteAccount } from "./delete-account";
 import { ProfileForm } from "./profile-form";
 import { devSwitchUser, signOut } from "../../(auth)/actions";
@@ -32,11 +33,13 @@ export default async function SettingsPage() {
         />
       </section>
 
+      <Appearance />
+
       <section className={`${ui.card} flex flex-col gap-3`}>
         <div className="flex flex-col gap-1">
           <h2 className={ui.h2}>Your data</h2>
           <p className={ui.muted}>
-            One JSON file with your profile, plans, check-ins, energy and sleep, and import history. Shared plans are included, but
+            One JSON file with your profile, plans, goals and to-dos, check-ins, energy and sleep, and import history. Shared plans are included, but
             only your own ticks. Each plan inside can be imported again.
           </p>
         </div>

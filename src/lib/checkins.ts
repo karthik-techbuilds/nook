@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays, localDate, weekdayOf } from "./dates";
-import { scheduleSchema, type Measure, type Schedule } from "./plan/schema";
+import { scheduleSchema, type Measure, type Schedule, type Weekday } from "./plan/schema";
 import { computeStreak, dayStates, type DayState, type LogStatus, type Range, type StreakResult } from "./streaks";
 
 const HISTORY_DAYS = 400;
@@ -14,6 +14,8 @@ export type HabitView = {
   time: string | null;
   minimum: string | null;
   notes: string | null;
+  dayNotes: Partial<Record<Weekday, string>>;
+  startsOn: string | null; // set when the plan (or the habit's fromWeek) starts after the habit was added
   measure: Measure;
   schedule: Schedule;
   completion: "each" | "any";
@@ -52,7 +54,7 @@ export async function loadHabits(
   const today = todayFor(profile);
   const { data: habits } = await supabase
     .from("habits")
-    .select("id, key, name, schedule, time_of_day, minimum, protected, completion, measure, notes, sort, created_at, group_id, groups(id, name), habit_participants(user_id)")
+    .select("id, key, name, schedule, time_of_day, minimum, protected, completion, measure, day_notes, from_week, notes, sort, created_at, scope_id, group_id, groups(id, name), habit_participants(user_id)")
     .is("archived_at", null)
     .order("protected", { ascending: false })
     .order("time_of_day", { nullsFirst: false })
@@ -60,7 +62,7 @@ export async function loadHabits(
   if (!habits?.length) return [];
 
   const ids = habits.map((h) => h.id);
-  const [{ data: logs }, { data: pauses }, { data: people }] = await Promise.all([
+  const [{ data: logs }, { data: pauses }, { data: people }, { data: plans }] = await Promise.all([
     supabase
       .from("habit_logs")
       .select("habit_id, user_id, date, status, value")
@@ -68,8 +70,10 @@ export async function loadHabits(
       .gte("date", addDays(today, -HISTORY_DAYS)),
     supabase.from("habit_pauses").select("id, habit_id, starts_on, ends_on").eq("user_id", userId).gte("ends_on", addDays(today, -HISTORY_DAYS)),
     supabase.from("profiles").select("id, display_name"),
+    supabase.from("plans").select("scope_id, starts_on"),
   ]);
   const nameOf = new Map((people ?? []).map((p) => [p.id, p.display_name ?? "someone"]));
+  const planStart = new Map((plans ?? []).map((p) => [p.scope_id, p.starts_on as string | null]));
 
   return habits.map((h) => {
     const completion = h.completion as "each" | "any";
@@ -86,13 +90,12 @@ export async function loadHabits(
     // History starts when the habit was added, or earlier if you've backfilled a tick.
     const created = localDate(new Date(h.created_at), profile.timezone, profile.dayStartHour);
     const earliestTick = [...byDate.keys()].sort()[0];
-    const input = {
-      schedule,
-      logs: byDate,
-      pauses: myPauses,
-      startedOn: earliestTick && earliestTick < created ? earliestTick : created,
-      today,
-    };
+    const added = earliestTick && earliestTick < created ? earliestTick : created;
+    // A plan that starts later (or a habit from a later plan week) starts it then: nothing before is
+    // due. Ticking it earlier counts as starting early.
+    const start = habitStart(planStart.get(h.scope_id) ?? null, h.from_week);
+    const startsOn = start && start > added && !(earliestTick && earliestTick < start) ? start : null;
+    const input = { schedule, logs: byDate, pauses: myPauses, startedOn: startsOn ?? added, today };
     const mine = relevant.find((l) => l.user_id === userId && l.date === viewDate);
     const theirs = shared ? relevant.find((l) => l.user_id !== userId && l.date === viewDate) : undefined;
     const space = Array.isArray(h.groups) ? h.groups[0] : h.groups;
@@ -105,6 +108,8 @@ export async function loadHabits(
       time: h.time_of_day,
       minimum: h.minimum,
       notes: h.notes,
+      dayNotes: (h.day_notes ?? {}) as HabitView["dayNotes"],
+      startsOn,
       measure: (h.measure ?? { type: "check" }) as Measure,
       schedule,
       completion,
@@ -120,10 +125,18 @@ export async function loadHabits(
   });
 }
 
+// Week 1 begins on the plan's start date; fromWeek 3 begins two weeks later.
+export function habitStart(planStartsOn: string | null, fromWeek: number | null): string | null {
+  if (!planStartsOn) return null;
+  return addDays(planStartsOn, ((fromWeek ?? 1) - 1) * 7);
+}
+
+export const hasStarted = (h: HabitView, d: string) => !h.startsOn || d >= h.startsOn;
+
 // Whether a habit belongs on your check-in list at all.
 export const isYours = (h: HabitView) => !h.space || h.completion === "any" || h.tracking;
 
 export const isPausedOn = (h: HabitView, d: string) => h.pauses.some((p) => d >= p.startsOn && d <= p.endsOn);
 
 export const isDueOn = (h: HabitView, d: string) =>
-  h.schedule === "daily" || "perWeek" in h.schedule || h.schedule.days.includes(weekdayOf(d));
+  hasStarted(h, d) && (h.schedule === "daily" || "perWeek" in h.schedule || h.schedule.days.includes(weekdayOf(d)));

@@ -1,6 +1,6 @@
 # MVP plan: meal prep, habits and shared spaces
 
-Status: steps 1–5 built, step 6 code ready (needs a Gemini key and migrations 0005–0006), step 8 (Claude connector) built · 3 Oct 2026
+Status: steps 1–5 built, step 6 code ready (needs a Gemini key and migrations 0005–0006), step 8 (Claude connector) built, step 9 (goals, to-dos, home redesign) built · 4 Oct 2026
 
 The first release does three things well:
 
@@ -239,6 +239,7 @@ Each step is usable on its own before the next starts.
 | **6. In-app plan generation** | "Generate plan" form → minimal request (see below) → Gemini free tier → same import preview | A month's plan generated, previewed and applied in the app |
 
 | **8. Claude connector (MCP)** | `/api/mcp` with plan tools, sign-in through Supabase's OAuth server, consent page | You review your week in Claude and it imports the new plan without copy and paste |
+| **9. Goals, to-dos, home cards** | Goals and to-dos (private or shared, in plans and in the app), notes editable on habits and goals, per-day habit notes, start weeks, meal kcal and protein, Today as one card per section, accent and mode themes | Today shows habits, to-dos, meals, goals and check-in at a glance |
 | **7. Open the doors** | Turn public sign-ups back on (`disable_signup: false`), set the Supabase site URL to the deployed address, delete the `dev_*` test users | Your housemate creates a real account and joins your space |
 
 While building, sign-ups are **closed** on Supabase and `next dev` signs in automatically as `@dev_me` (`DEV_LOGIN_AS` / `DEV_LOGIN_PIN` in `.env.local`). Settings has a dev-only switch to `@dev_housemate` for testing shared spaces. Production builds ignore all of this.
@@ -296,6 +297,18 @@ Things that are cheap now and expensive to add later:
 - **Housemates who don't use Claude**: only one person needs to import. Everyone else just ticks.
 
 ---
+
+### Step 9 notes (4 Oct 2026)
+
+From a review Claude wrote after using the connector:
+
+- **Built:** `dayNotes` on habits (shown on Today), `fromWeek` plus the plan's `startsOn` decide when a habit starts (an earlier tick counts as starting early), meal `kcal` and `proteinG` totalled against targets, `get_my_week` returns plain data through the connector (no instructions that read like the user's) with plan start, week and phase, goals and to-dos.
+- **Documented:** `check` is the default measure and is left out on export; energy and sleep are built-in daily logs.
+- **Later:** number and rating measures (weight), workout structure, day types, grocery `usedIn`, stepping schedules (sleep shift). The format doc lists them under "Not supported yet".
+- Notes written in the app survive re-imports: a plan that leaves `notes` out keeps them; `""` clears.
+- Navigation: Today · Habits · To-dos · Meals · Goals. Spaces moved to the header.
+- Appearance (Settings, per device): System, Light or Dark; accent Sage, Ocean, Plum, Marigold or Graphite; colourful or calm sections. Tokens use CSS `light-dark()` in `globals.css`.
+- Migration `0007_goals_todos.sql` (applied 4 Oct 2026).
 
 ## 8. Later (not in MVP)
 

@@ -16,11 +16,15 @@ type Summary = {
   prep?: number;
   groceries?: number;
   guide?: number;
+  goals?: number;
+  todos?: number;
 };
 
 function describe(s: Summary) {
   const parts = [
     s.habits && `habits +${s.habits.added} ~${s.habits.changed} −${s.habits.archived}`,
+    s.goals && `${s.goals} goals`,
+    s.todos && `${s.todos} to-dos`,
     s.meals !== undefined && `${s.meals} meals`,
     s.recipes && `${s.recipes} recipes`,
     s.prep !== undefined && `${s.prep} prep tasks`,

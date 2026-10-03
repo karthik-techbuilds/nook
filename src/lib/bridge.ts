@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isYours, loadHabits, loadProfile, todayFor, type HabitView } from "./checkins";
-import { addDays, formatDay } from "./dates";
+import { addDays, daysBetween, formatDay, weekdayOf } from "./dates";
 import { exportPlan } from "./plan/export";
 import { describeMeasure, describeSchedule, formatTime } from "./plan/describe";
 import type { DayState } from "./streaks";
@@ -75,34 +75,64 @@ function habitLines(h: HabitView, today: string) {
     streak.week && `this week ${streak.week.done}/${streak.week.target}`,
     streak.missedLast && "missed the last one",
   ].filter(Boolean);
+  const head = `- **${h.name}** (\`${h.key}\`${h.protected ? ", protected" : ""}): ${facts.join(" · ")}`;
+  const todayNote = h.dayNotes[weekdayOf(today)];
+  const extra = todayNote ? [`  Today: ${todayNote}`] : [];
+  if (h.startsOn && h.startsOn > today) return [head, `  Starts ${formatDay(h.startsOn)}, nothing due before then.`, ...extra];
   const days = h.calendar.map(
     (d) => `${formatDay(d.date, { weekday: "short" })} ${d.date === today && d.state === "open" ? "not yet" : STATE_LABEL[d.state]}`,
   );
-  return [`- **${h.name}** (\`${h.key}\`${h.protected ? ", protected" : ""}): ${facts.join(" · ")}`, `  Last 7 days: ${days.join(", ")}`];
+  return [head, `  Last 7 days: ${days.join(", ")}`, ...extra];
 }
 
-// The last 7 days as a prompt for a weekly review in Claude, ending with the
-// current plan so Claude can send back changes that keep the same habit keys.
-// Through the connector, Claude applies changes with its tools instead.
+type PlanRow = { scope_id: string; name: string; starts_on: string | null; phases: { name: string; weeks: [number, number] }[] };
+
+// "Starts Mon 5 Oct (in 2 days)" or "Week 3 of 20, Phase 1".
+function planStatus(plan: PlanRow, today: string) {
+  if (!plan.starts_on) return "no start date";
+  const days = daysBetween(today, plan.starts_on);
+  if (days > 0) return `starts ${formatDay(plan.starts_on)} (in ${days} ${days === 1 ? "day" : "days"}), so nothing in it is due yet`;
+  const week = Math.floor(-days / 7) + 1;
+  const last = Math.max(0, ...(plan.phases ?? []).map((p) => p.weeks[1]));
+  const phase = (plan.phases ?? []).find((p) => week >= p.weeks[0] && week <= p.weeks[1]);
+  return [`started ${formatDay(plan.starts_on)}`, `week ${week}${last ? ` of ${last}` : ""}`, phase?.name].filter(Boolean).join(", ");
+}
+
+// The last 7 days for a weekly review, ending with the current plan so changes
+// can keep the same habit keys.
+// - Copy button: written as the user's own message, asking Claude for a review.
+// - Connector (get_my_week): plain data only. A tool result that reads like the
+//   user giving instructions can't be told apart from an injected prompt, so the
+//   assistant decides what to do with it.
 export async function myWeekForClaude(supabase: SupabaseClient, userId: string, { connector = false } = {}): Promise<string> {
   const profile = await loadProfile(supabase, userId);
   const today = todayFor(profile);
   const from = addDays(today, -6);
-  const [habits, spaces, dayLogs, tickNotes, recipes] = await Promise.all([
+  const [habits, spaces, dayLogs, tickNotes, recipes, plans, goals, todos] = await Promise.all([
     loadHabits(supabase, userId, profile, today, 7),
     loadSpaces(supabase),
     supabase.from("day_logs").select("date, energy, sleep_hours, note").eq("user_id", userId).gte("date", from).order("date"),
     supabase.from("habit_logs").select("date, note, habits(name)").eq("user_id", userId).gte("date", from).not("note", "is", null).order("date"),
     supabase.from("recipes").select("key, title, group_id").order("key"),
+    supabase.from("plans").select("scope_id, name, starts_on, phases"),
+    supabase.from("goals").select("key, title, target_date, habit_keys, done_at, notes, scope_id").order("sort"),
+    supabase.from("todos").select("title, due_on, goal_key, done_at, scope_id").or(`done_at.is.null,done_at.gte.${from}`).order("created_at"),
   ]);
 
-  const out: string[] = [
-    `Here's my week in Daybook, my habit app (${formatDay(from)} to ${formatDay(today)}, today is ${formatDay(today)}).`,
-    "Please review it with me: what went well, where I slipped and what might explain it, and one or two small changes for next week. Days on the minimum version still count.",
-    connector
-      ? "If we change the plan, write a daybook.plan/v1 plan with only the sections that change, keeping existing habit keys, then preview_plan, show me the changes and import_plan once I agree."
-      : "If we change the plan, export a daybook.plan/v1 file with only the sections that change, keeping existing habit keys. (The format rules are in my project instructions. If you don't have them, ask me for them.)",
-  ];
+  const out: string[] = connector
+    ? [`Daybook data for ${formatDay(from)} to ${formatDay(today)} (today is ${formatDay(today)}). Days on the minimum version still count toward streaks.`]
+    : [
+        `Here's my week in Daybook, my habit app (${formatDay(from)} to ${formatDay(today)}, today is ${formatDay(today)}).`,
+        "Please review it with me: what went well, where I slipped and what might explain it, and one or two small changes for next week. Days on the minimum version still count.",
+        "If we change the plan, export a daybook.plan/v1 file with only the sections that change, keeping existing habit keys. (The format rules are in my project instructions. If you don't have them, ask me for them.)",
+      ];
+
+  const scopeLabel = (scopeId: string) => (scopeId === userId ? "Private" : `${spaces.find((s) => s.id === scopeId)?.name ?? "Shared"} (shared)`);
+  const planRows = (plans.data ?? []) as PlanRow[];
+  if (planRows.length) {
+    out.push("", "## Plans", "");
+    for (const p of planRows) out.push(`- ${scopeLabel(p.scope_id)}: **${p.name}**, ${planStatus(p, today)}`);
+  }
 
   const mine = habits.filter(isYours);
   const groups = [
@@ -130,6 +160,37 @@ export async function myWeekForClaude(supabase: SupabaseClient, userId: string, 
     for (const n of notes) {
       const habit = (Array.isArray(n.habits) ? n.habits[0] : n.habits) as { name: string } | null;
       out.push(`- ${formatDay(n.date)}, ${habit?.name ?? "habit"}: ${n.note}`);
+    }
+  }
+
+  const goalRows = goals.data ?? [];
+  if (goalRows.length) {
+    out.push("", "## Goals", "");
+    const streakOf = new Map(mine.map((h) => [h.key, h]));
+    for (const g of goalRows) {
+      const facts = [
+        scopeLabel(g.scope_id),
+        g.done_at ? "achieved" : g.target_date && `by ${formatDay(g.target_date)} (${daysBetween(today, g.target_date)} days left)`,
+        ...(g.habit_keys as string[]).map((k) => {
+          const h = streakOf.get(k);
+          return h ? `${h.name} streak ${h.streak.current}` : `habit \`${k}\``;
+        }),
+      ].filter(Boolean);
+      out.push(`- **${g.title}** (\`${g.key}\`): ${facts.join(" · ")}`);
+      if (g.notes) out.push(`  Notes: ${g.notes.replace(/\s*\n\s*/g, " ")}`);
+    }
+  }
+
+  const todoRows = todos.data ?? [];
+  if (todoRows.length) {
+    out.push("", "## To-dos", "");
+    for (const t of todoRows) {
+      const facts = [
+        t.done_at ? "done" : t.due_on && (t.due_on < today ? `overdue since ${formatDay(t.due_on)}` : `due ${formatDay(t.due_on)}`),
+        t.goal_key && `for goal \`${t.goal_key}\``,
+        scopeLabel(t.scope_id),
+      ].filter(Boolean);
+      out.push(`- [${t.done_at ? "x" : " "}] ${t.title} (${facts.join(", ")})`);
     }
   }
 

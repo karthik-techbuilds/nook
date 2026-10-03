@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileDown, Settings } from "lucide-react";
+import { FileDown, Settings, Users } from "lucide-react";
 import { BottomNav } from "./nav";
 
 // No data or cookies here, so the header and tabs are static and appear the
@@ -12,6 +12,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <header className="mx-auto flex w-full max-w-lg items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <span className="font-semibold tracking-tight">Daybook</span>
         <span className="-mr-2 flex">
+          <Link
+            href="/spaces"
+            aria-label="Spaces"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-muted"
+          >
+            <Users size={20} aria-hidden />
+          </Link>
           <Link
             href="/import"
             aria-label="Import a plan"

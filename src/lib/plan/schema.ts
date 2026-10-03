@@ -18,6 +18,7 @@ const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'use 24-hour time, e.
 const text = z.string().trim().min(1, "can't be empty");
 const markdown = z.string().optional();
 const count = z.int().min(0);
+const date = z.iso.date({ error: 'use a date like "2026-10-05"' });
 
 // An object that keeps unknown fields, moved into `extra`.
 function loose<T extends z.ZodRawShape>(shape: T) {
@@ -60,6 +61,8 @@ const habit = loose({
   completion: z.enum(["each", "any"], { error: 'use "each" or "any"' }).optional(),
   measure: measureSchema.optional(),
   participants: z.array(z.string()).optional(),
+  dayNotes: z.partialRecord(weekday, z.string()).optional(),
+  fromWeek: z.int().min(1, "weeks count from 1").optional(),
   notes: markdown,
 });
 
@@ -68,6 +71,8 @@ const mealSlot = loose({
   title: text,
   recipe: key.optional(),
   for: z.array(z.string()).min(1).optional(),
+  kcal: z.number().min(0).optional(),
+  proteinG: z.number().min(0).optional(),
   notes: markdown,
 });
 
@@ -101,6 +106,22 @@ const grocery = loose({
   notes: markdown,
 });
 
+const goal = loose({
+  key,
+  title: text,
+  by: date.optional(),
+  habits: z.array(key).optional(),
+  done: z.boolean().optional(),
+  notes: markdown,
+});
+
+const todo = loose({
+  title: text,
+  due: date.optional(),
+  goal: key.optional(),
+  notes: markdown,
+});
+
 const guidePage = z.looseObject({ title: text, body: z.string() });
 
 const phase = z.looseObject({
@@ -119,7 +140,7 @@ const targets = z.looseObject({
 export const planSchema = loose({
   format: z.literal(FORMAT, { error: `must be "${FORMAT}"` }),
   name: text,
-  startsOn: z.iso.date({ error: 'use a date like "2026-10-05"' }).optional(),
+  startsOn: date.optional(),
   notes: markdown,
   targets: targets.optional(),
   phases: z.array(phase).optional(),
@@ -129,6 +150,8 @@ export const planSchema = loose({
   prep: z.array(prepTask).optional(),
   groceries: z.array(grocery).optional(),
   guide: z.array(guidePage).optional(),
+  goals: z.array(goal).optional(),
+  todos: z.array(todo).optional(),
 }).superRefine((plan, ctx) => {
   const dupes = (items: { [k: string]: unknown }[] | undefined, field: string, path: string) => {
     const seen = new Set<unknown>();
@@ -142,6 +165,8 @@ export const planSchema = loose({
   dupes(plan.habits, "key", "habits");
   dupes(plan.recipes, "key", "recipes");
   dupes(plan.guide, "title", "guide");
+  dupes(plan.goals, "key", "goals");
+  dupes(plan.todos, "title", "todos");
   plan.phases?.forEach((p, i) => {
     if (p.weeks[0] > p.weeks[1]) {
       ctx.addIssue({ code: "custom", path: ["phases", i, "weeks"], message: "first week is after last week" });
@@ -151,3 +176,4 @@ export const planSchema = loose({
 
 export type Plan = z.output<typeof planSchema>;
 export type PlanHabit = NonNullable<Plan["habits"]>[number];
+export type PlanGoal = NonNullable<Plan["goals"]>[number];

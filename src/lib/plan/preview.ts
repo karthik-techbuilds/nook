@@ -11,9 +11,14 @@ export type CurrentState = {
     protected: boolean;
     completion: string;
     measure: unknown;
+    day_notes: unknown;
+    from_week: number | null;
     notes: string | null;
     archived_at: string | null;
   }[];
+  goals: { key: string; done_at: string | null }[];
+  openTodoTitles: string[];
+  startsOn: string | null;
   recipeKeys: string[];
   guideTitles: string[];
   counts: { meals: number; prep: number; groceries: number };
@@ -26,6 +31,8 @@ export type Preview = {
   habits?: { added: string[]; changed: { name: string; fields: string[] }[]; archived: string[]; restored: string[]; unchanged: number };
   recipes?: { added: string[]; updated: string[] };
   guide?: { added: string[]; updated: string[] };
+  goals?: { added: string[]; updated: string[]; achieved: string[]; reopened: string[] };
+  todos?: { added: string[]; alreadyOpen: number };
   meals?: { before: number; after: number };
   prep?: { before: number; after: number; minutes: number };
   groceries?: { before: number; after: number };
@@ -49,8 +56,12 @@ const HABIT_FIELDS: [label: string, next: (h: PlanHabit) => unknown, prev: (h: C
   ["protected", (h) => h.protected ?? false, (h) => h.protected],
   ["completion", (h) => h.completion ?? "each", (h) => h.completion],
   ["measure", (h) => h.measure ?? { type: "check" }, (h) => h.measure],
-  ["notes", (h) => h.notes ?? null, (h) => h.notes],
+  ["day notes", (h) => h.dayNotes ?? {}, (h) => h.day_notes ?? {}],
+  ["start week", (h) => h.fromWeek ?? null, (h) => h.from_week],
 ];
+
+// Notes left out of the file are kept (they may have been written in the app); "" clears them.
+const notesChange = (next: string | undefined, prev: string | null) => next !== undefined && (next || null) !== prev;
 
 export function computePreview(plan: Plan, current: CurrentState, isSpace: boolean): Preview {
   const warnings: string[] = [];
@@ -71,6 +82,7 @@ export function computePreview(plan: Plan, current: CurrentState, isSpace: boole
       }
       if (prev.archived_at) result.restored.push(h.name);
       const fields = HABIT_FIELDS.filter(([, next, old]) => canon(next(h)) !== canon(old(prev))).map(([f]) => f);
+      if (notesChange(h.notes, prev.notes)) fields.push("notes");
       if (fields.length) result.changed.push({ name: h.name, fields });
       else if (!prev.archived_at) result.unchanged++;
     }
@@ -80,6 +92,35 @@ export function computePreview(plan: Plan, current: CurrentState, isSpace: boole
     if (!isSpace && plan.habits.some((h) => h.completion || h.participants)) {
       warnings.push("“completion” and “participants” only apply in a shared space, so they're ignored for your own plan.");
     }
+    if (plan.habits.some((h) => h.fromWeek && h.fromWeek > 1) && !(plan.startsOn ?? current.startsOn)) {
+      warnings.push("“fromWeek” counts from the plan's “startsOn”, which isn't set, so those habits start now.");
+    }
+  }
+
+  if (plan.goals) {
+    const existing = new Map(current.goals.map((g) => [g.key, g]));
+    const result: NonNullable<Preview["goals"]> = { added: [], updated: [], achieved: [], reopened: [] };
+    for (const g of plan.goals) {
+      const prev = existing.get(g.key);
+      (prev ? result.updated : result.added).push(g.title);
+      if (g.done && !prev?.done_at) result.achieved.push(g.title);
+      if (g.done === false && prev?.done_at) result.reopened.push(g.title);
+    }
+    preview.goals = result;
+    const habitKeys = new Set([...current.habits.map((h) => h.key), ...(plan.habits?.map((h) => h.key) ?? [])]);
+    const unknown = [...new Set(plan.goals.flatMap((g) => g.habits ?? []).filter((k) => !habitKeys.has(k)))];
+    if (unknown.length) warnings.push(`Goals link to habits that don't exist here: ${unknown.join(", ")}.`);
+  }
+
+  if (plan.todos) {
+    const open = new Set(current.openTodoTitles);
+    preview.todos = {
+      added: plan.todos.filter((t) => !open.has(t.title)).map((t) => t.title),
+      alreadyOpen: plan.todos.filter((t) => open.has(t.title)).length,
+    };
+    const goalKeys = new Set([...current.goals.map((g) => g.key), ...(plan.goals?.map((g) => g.key) ?? [])]);
+    const unknown = [...new Set(plan.todos.flatMap((t) => (t.goal && !goalKeys.has(t.goal) ? [t.goal] : [])))];
+    if (unknown.length) warnings.push(`To-dos link to goals that don't exist here: ${unknown.join(", ")}.`);
   }
 
   if (plan.recipes) {
@@ -175,5 +216,7 @@ export function summarize(p: Preview) {
     prep: p.prep?.after,
     groceries: p.groceries?.after,
     guide: p.guide && p.guide.added.length + p.guide.updated.length,
+    goals: p.goals && p.goals.added.length + p.goals.updated.length,
+    todos: p.todos?.added.length,
   };
 }

@@ -18,6 +18,7 @@ When asked to export a plan for Daybook:
 6. People in a shared space are named by username (`for`, `participants`). Ask for usernames if you don't know them.
 7. Write the grocery list already combined across the week's recipes, with quantities, grouped by `category`.
 8. No medical advice. Keep calorie targets moderate and point to a doctor for medical conditions.
+9. Energy (1–10) and hours of sleep are logged every day in the app already. Don't add habits for them. See "What the app does without a plan" below.
 
 ---
 
@@ -32,6 +33,8 @@ When asked to export a plan for Daybook:
   "targets": { "kcal": 1850, "proteinG": 85, "waterL": 3 },
   "phases": [],
   "habits": [],
+  "goals": [],
+  "todos": [],
   "meals": {},
   "recipes": [],
   "prep": [],
@@ -44,7 +47,7 @@ When asked to export a plan for Daybook:
 | --- | --- | --- |
 | `format` | yes | Always `"daybook.plan/v1"` |
 | `name` | yes | Shown in the app and in import history |
-| `startsOn` | no | The day week 1 starts. Phases count from here. |
+| `startsOn` | no | The day week 1 starts. Phases and a habit's `fromWeek` count from here. Habits aren't due before it. |
 | `targets` | no | Reference numbers, shown not enforced. Known keys: `kcal`, `proteinG`, `waterL`. Others are kept. |
 | `phases` | no | `[{ "name", "weeks": [first, last], "focus", "notes" }]` |
 
@@ -61,7 +64,8 @@ When asked to export a plan for Daybook:
   "measure": { "type": "check" },
   "completion": "each",
   "participants": ["kak"],
-  "notes": "Push day Monday. If sore, do the recovery walk instead."
+  "dayNotes": { "mon": "Upper push", "tue": "Lower body", "thu": "Pull", "fri": "Full body", "sat": "Circuit" },
+  "notes": "Sessions capped at 45 minutes. If sore, do the recovery walk instead."
 }
 ```
 
@@ -73,11 +77,47 @@ When asked to export a plan for Daybook:
 | `time` | no | When it usually happens. Used for ordering and, later, reminders. |
 | `minimum` | no | The scaled-down version that still keeps the streak |
 | `protected` | no | `true` pins it to the top of Today (e.g. spiritual practice) |
-| `measure` | no | `{ "type": "check" }` (default) or `{ "type": "count", "target": 3, "unit": "walks" }` |
+| `measure` | no | `{ "type": "check" }` (default, and left out when the app exports a plan) or `{ "type": "count", "target": 3, "unit": "walks" }` |
 | `completion` | shared spaces only | `"each"`: everyone taking part has their own streak (default). `"any"`: one tick covers the whole space (e.g. "Sunday prep done"). |
 | `participants` | shared spaces only | Usernames taking part. Left out: unchanged, and a new habit starts with whoever imported it. |
+| `dayNotes` | no | One line per weekday, shown on Today next to the habit: the workout split, which walk route. |
+| `fromWeek` | no | The plan week it starts in (week 1 is `startsOn`). Use it for phases: `"fromWeek": 6` for a habit phase 2 adds. |
+| `notes` | no | Markdown. **Left out, the habit keeps its current notes**, which may have been written in the app. `""` clears them. |
 
 On import, a habit whose key is missing from the file is **archived**, not deleted. Its history comes back if the key returns.
+
+## `goals`
+
+What the habits are for. Added or updated by `key`, never removed by an import.
+
+```json
+{
+  "key": "lose-6kg",
+  "title": "Lose 6 kg",
+  "by": "2027-02-20",
+  "habits": ["training", "post-meal-walks", "early-dinner"],
+  "notes": "From 78 to 72 kg, about 0.3 kg a week. Weigh in on the first Sunday of each month."
+}
+```
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `key` | yes | Stable id, lowercase with dashes |
+| `title` | yes | What's shown |
+| `by` | no | Target date |
+| `habits` | no | Habit keys in the same plan that serve this goal. The app shows their streaks with the goal. |
+| `done` | no | `true` marks it achieved, `false` reopens it. Left out: unchanged. |
+| `notes` | no | Markdown. Left out, the goal keeps its current notes. |
+
+## `todos`
+
+One-off tasks, separate from habits. Each is added unless an open to-do with the same title already exists, so re-importing changes nothing. An import never removes or ticks off a to-do.
+
+```json
+{ "title": "Buy a kitchen scale", "due": "2026-10-10", "goal": "lose-6kg", "notes": "Digital, 1 g steps" }
+```
+
+`due` (a date) and `goal` (a goal `key`) are optional.
 
 ## `meals`
 
@@ -90,7 +130,7 @@ The week repeats until a new `meals` section replaces it.
     "mon": [
       { "slot": "breakfast", "title": "Overnight oats", "recipe": "overnight-oats" },
       { "slot": "dinner", "title": "Moong dal + rice", "recipe": "moong-dal" },
-      { "slot": "lunch", "title": "Office canteen", "for": ["kak"], "notes": "Sabzi first, then protein, small carb." }
+      { "slot": "lunch", "title": "Office canteen", "for": ["kak"], "kcal": 550, "proteinG": 25, "notes": "Sabzi first, then protein, small carb." }
     ]
   }
 }
@@ -98,6 +138,7 @@ The week repeats until a new `meals` section replaces it.
 
 - `recipe` links to a recipe `key`, in this file or imported earlier.
 - `for` (shared spaces): usernames this meal is for. Left out means everyone.
+- `kcal` and `proteinG` (optional): per portion. Today adds up the day and shows it against `targets`.
 
 ## `recipes`
 
@@ -139,3 +180,20 @@ Reference pages in Markdown: a canteen cheat sheet, portion guide, seasonal rule
 ```json
 { "title": "Canteen cheat sheet", "body": "**Pick order:** sabzi → protein → small carb\n\n…" }
 ```
+
+---
+
+## What the app does without a plan
+
+- **Energy and sleep** are logged on Today every day (energy 1–10, hours slept) and appear in the weekly review. They aren't habits.
+- **Pauses** for travel or illness are set in the app. Paused days never count as missed.
+- **Notes** on habits and goals, **to-dos** and **goals** can be added and edited in the app, and an import keeps them.
+
+## Not supported yet
+
+Put these in `notes` or `guide` pages for now. Invented fields are kept, but the app won't act on them:
+
+- Workout detail (exercises, sets, reps). `dayNotes` can carry each day's session name.
+- Logging a number such as weight, or a 1–10 rating, as a habit.
+- Day types (office, WFH, weekend) for meals. Name the variant in the meal's title or notes.
+- Targets that step over time (bedtime 15 minutes earlier every 3 days). Use a fixed time and describe the steps in notes.

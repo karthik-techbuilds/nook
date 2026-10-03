@@ -23,7 +23,7 @@ async function all<T>(query: (from: number, to: number) => PromiseLike<{ data: T
 const one = <T,>(x: T | T[] | null): T | null => (Array.isArray(x) ? (x[0] ?? null) : x);
 
 export async function exportMyData(supabase: SupabaseClient, userId: string) {
-  const [profile, memberships, habitLogs, pauses, dayLogs, imports, archived] = await Promise.all([
+  const [profile, memberships, habitLogs, pauses, dayLogs, imports, archived, doneTodos] = await Promise.all([
     supabase.from("profiles").select("username, display_name, timezone, day_start_hour, created_at").eq("id", userId).single(),
     supabase
       .from("group_members")
@@ -43,6 +43,10 @@ export async function exportMyData(supabase: SupabaseClient, userId: string) {
     all((a, b) => supabase.from("day_logs").select("date, energy, sleep_hours, note").eq("user_id", userId).order("date").range(a, b)),
     supabase.from("plan_imports").select("name, group_id, created_at, raw").eq("imported_by", userId).order("created_at"),
     supabase.from("habits").select("key, name, group_id, archived_at").not("archived_at", "is", null).order("archived_at"),
+    // Open to-dos and every goal are in the plans; finished to-dos are history, listed here.
+    all((a, b) =>
+      supabase.from("todos").select("title, notes, due_on, goal_key, group_id, done_at").not("done_at", "is", null).order("done_at").order("id").range(a, b),
+    ),
   ]);
 
   const spaces = (memberships.data ?? []).flatMap((m) => {
@@ -71,6 +75,7 @@ export async function exportMyData(supabase: SupabaseClient, userId: string) {
       const h = one(l.habits as unknown) as { key: string; name: string; group_id: string | null } | null;
       return { date: l.date, habit: h?.key, habitName: h?.name, space: spaceName(h?.group_id ?? null), status: l.status, value: l.value, note: l.note };
     }),
+    completedTodos: doneTodos.map((t) => ({ title: t.title, space: spaceName(t.group_id), due: t.due_on, goal: t.goal_key, notes: t.notes, doneAt: t.done_at })),
     pauses: (pauses.data ?? []).map((p) => ({
       from: p.starts_on,
       to: p.ends_on,

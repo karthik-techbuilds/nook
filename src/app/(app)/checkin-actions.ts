@@ -102,3 +102,16 @@ export async function endPause(pauseId: string) {
   if (error) throw new Error(error.message);
   done();
 }
+
+export type NotesState = { error?: string; saved?: number };
+
+// A habit's notes, written in the app. A later import keeps them unless the plan sets notes itself.
+export async function saveHabitNotes(habitId: string, _: NotesState, formData: FormData): Promise<NotesState> {
+  const notes = String(formData.get("notes") ?? "").trim() || null;
+  if (notes && notes.length > 5000) return { error: "Notes are limited to 5,000 characters." };
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("habits").update({ notes, updated_at: new Date().toISOString() }).eq("id", habitId);
+  if (error) return { error: error.message };
+  done();
+  return { saved: Date.now() };
+}

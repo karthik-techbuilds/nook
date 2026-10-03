@@ -4,6 +4,7 @@ import { useOptimistic, useTransition } from "react";
 import { Check, Flame, Minus, Plus } from "lucide-react";
 import { setCheck, setCount } from "./checkin-actions";
 import type { HabitView } from "@/lib/checkins";
+import { weekdayOf } from "@/lib/dates";
 import { formatTime } from "@/lib/plan/describe";
 
 type Log = HabitView["log"];
@@ -71,6 +72,7 @@ export function HabitRow({ habit: h, date, isToday }: { habit: HabitView; date: 
 
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="font-medium leading-snug">{h.name}</span>
+        {h.dayNotes[weekdayOf(date)] && <span className="text-sm leading-snug">{h.dayNotes[weekdayOf(date)]}</span>}
         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted">
           {meta.length > 0 && <span>{meta.join(" · ")}</span>}
           {streak > 0 && (

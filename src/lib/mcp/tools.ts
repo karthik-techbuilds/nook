@@ -11,9 +11,9 @@ import { createTokenClient } from "../supabase/token";
 // as the Claude card on the Import screen, as MCP tools. Every tool acts as the
 // signed-in user through RLS, never with the secret key.
 
-export const INSTRUCTIONS = `Daybook is the user's habit and meal-prep app. Plans use the daybook.plan/v1 JSON format.
+export const INSTRUCTIONS = `Daybook is the user's app for habits, goals, to-dos and meal prep. Plans use the daybook.plan/v1 JSON format.
 - Call get_plan_format before writing a plan, and list_spaces to choose where it goes ("me" or a shared space).
-- Include only the sections that change. An import replaces each section it contains, and habits missing from a habits section are archived.
+- Include only the sections that change. An import replaces each section it contains, and habits missing from a habits section are archived. Goals and to-dos are only ever added or updated.
 - Keep existing habit keys (get_plan shows them) so streaks carry over.
 - Always run preview_plan first, show the user the changes and warnings in plain words, and call import_plan only after they agree.`;
 
@@ -37,7 +37,7 @@ const plan = z
   .describe("A daybook.plan/v1 plan, as a JSON object.");
 const planText = (p: string | Record<string, unknown>) => (typeof p === "string" ? p : JSON.stringify(p));
 
-const SECTIONS = ["habits", "meals", "recipes", "prep", "groceries", "guide"] as const satisfies readonly Section[];
+const SECTIONS = ["habits", "goals", "todos", "meals", "recipes", "prep", "groceries", "guide"] as const satisfies readonly Section[];
 
 export function registerTools(server: McpServer) {
   server.registerTool(
@@ -72,7 +72,7 @@ export function registerTools(server: McpServer) {
     {
       title: "Get my week",
       description:
-        "The last 7 days: habits with streaks and misses, energy and sleep, check-in notes, and the current habits and meals of every plan. Use for a weekly review.",
+        "Data for the last 7 days: plan start dates and current week, habits with streaks and misses, goals, to-dos, energy and sleep, check-in notes, and the current habits and meals of every plan. Use for a weekly review.",
       annotations: { readOnlyHint: true },
     },
     async (ctx) => {
@@ -106,7 +106,7 @@ export function registerTools(server: McpServer) {
     {
       title: "Preview a plan import",
       description:
-        "Checks a plan and shows what importing it would change (habits added, changed or archived, meals, groceries) plus any warnings. Changes nothing.",
+        "Checks a plan and shows what importing it would change (habits added, changed or archived, goals, to-dos, meals, groceries) plus any warnings. Changes nothing.",
       inputSchema: z.object({ destination, plan }),
       annotations: { readOnlyHint: true },
     },

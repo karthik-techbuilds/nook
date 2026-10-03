@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Flame } from "lucide-react";
 import { endPause, joinHabit, leaveHabit } from "../checkin-actions";
+import { HabitNotes } from "./habit-notes";
 import { PauseForm } from "./pause-form";
-import { Markdown } from "@/components/markdown";
 import { ui } from "@/components/ui";
 import { isYours, loadHabits, loadProfile, todayFor, type HabitView } from "@/lib/checkins";
 import { addDays, daysBetween, formatDay, weekStart } from "@/lib/dates";
-import { describeMeasure, describeSchedule, formatTime } from "@/lib/plan/describe";
+import { DAY_LONG, describeMeasure, describeSchedule, formatTime } from "@/lib/plan/describe";
+import { WEEKDAYS } from "@/lib/plan/schema";
 import { requireUser } from "@/lib/session";
 import type { DayState } from "@/lib/streaks";
 
@@ -126,12 +127,15 @@ export default async function HabitsPage() {
                       {h.name}
                       {h.protected && <span className="rounded-full bg-accent-soft px-2 text-xs text-accent">protected</span>}
                       {joinable && !h.tracking && <span className="rounded-full border border-border px-2 text-xs text-muted">not joined</span>}
+                      {h.startsOn && h.startsOn > today && (
+                        <span className="rounded-full border border-border px-2 text-xs text-muted">starts {formatDay(h.startsOn)}</span>
+                      )}
                     </span>
                     <span className={ui.muted}>{meta.join(" · ")}</span>
                   </span>
                   {isYours(h) && (
                     <span className="flex shrink-0 flex-col items-end">
-                      <span className="inline-flex items-center gap-1 font-semibold text-accent">
+                      <span className="inline-flex items-center gap-1 font-semibold text-habits">
                         <Flame size={16} aria-hidden />
                         {h.streak.current}
                         <span className="text-sm font-normal">{h.streak.unit === "weeks" ? "wk" : "d"}</span>
@@ -144,7 +148,17 @@ export default async function HabitsPage() {
                 <div className="mt-3 flex flex-col gap-3">
                   {isYours(h) && <Calendar days={h.calendar} />}
                   {h.minimum && <p className="text-sm">Minimum version: {h.minimum}</p>}
-                  {h.notes && <Markdown className="text-sm text-muted">{h.notes}</Markdown>}
+                  {Object.keys(h.dayNotes).length > 0 && (
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                      {WEEKDAYS.filter((d) => h.dayNotes[d]).map((d) => (
+                        <div key={d} className="contents">
+                          <dt className="text-muted">{DAY_LONG[d].slice(0, 3)}</dt>
+                          <dd>{h.dayNotes[d]}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  <HabitNotes habitId={h.id} notes={h.notes} />
 
                   {own.map((p) => (
                     <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl bg-notice-soft px-3 py-2 text-sm text-notice">

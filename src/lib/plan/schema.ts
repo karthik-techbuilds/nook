@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { WEEKDAYS, type Weekday } from "./weekdays";
 
 // The daybook.plan/v1 file format. Reference for people and for Claude: docs/plan-format.md.
 //
@@ -7,8 +8,7 @@ import { z } from "zod";
 // so nothing written in a plan is lost.
 
 export const FORMAT = "daybook.plan/v1";
-export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
-export type Weekday = (typeof WEEKDAYS)[number];
+export { WEEKDAYS, type Weekday };
 
 const weekday = z.enum(WEEKDAYS, { error: 'use a short weekday: "mon", "tue" … "sun"' });
 const key = z

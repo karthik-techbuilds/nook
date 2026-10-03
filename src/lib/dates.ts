@@ -1,4 +1,4 @@
-import { WEEKDAYS, type Weekday } from "./plan/schema";
+import { WEEKDAYS, type Weekday } from "./plan/weekdays";
 
 // Dates are plain "YYYY-MM-DD" strings in the user's own calendar. Arithmetic
 // goes through UTC so it never shifts with the server's timezone.

@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { FileDown, Settings } from "lucide-react";
 import { BottomNav } from "./nav";
-import { requireUser } from "@/lib/session";
 
-export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  await requireUser();
+// No data or cookies here, so the header and tabs are static and appear the
+// moment you tap, with loading.tsx filling in until the page's data arrives.
+// Signed-out visitors are sent to /login by the proxy, and every page and
+// action checks the user itself (requireUser).
+export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <header className="mx-auto flex w-full max-w-lg items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))]">

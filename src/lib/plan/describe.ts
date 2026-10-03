@@ -1,4 +1,4 @@
-import { WEEKDAYS, type Weekday } from "./schema";
+import { WEEKDAYS, type Weekday } from "./weekdays";
 
 const DAY_NAMES: Record<Weekday, string> = {
   mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun",

@@ -6,7 +6,7 @@ import { generatePlan, requestForClaude, reviewRequest, type ReviewState } from 
 import { ImportForm } from "../import/import-form";
 import { CopyButton } from "@/components/copy-button";
 import { ui } from "@/components/ui";
-import { ACTIVITY, AGE_RANGES, DIETS, GOALS, SECTIONS, SEX } from "@/lib/ai/request";
+import { ACTIVITY, AGE_RANGES, DIETS, GOALS, SECTIONS, SEX } from "@/lib/ai/options";
 import type { Generated } from "@/lib/ai/server";
 import type { Destination } from "@/lib/plan/server";
 

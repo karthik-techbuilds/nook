@@ -7,9 +7,18 @@ import { PreviewCard } from "./preview-card";
 import type { Destination } from "@/lib/plan/server";
 import { ui } from "@/components/ui";
 
-export function ImportForm({ destinations }: { destinations: Destination[] }) {
+// `initialText` / `initialDestination`: a generated plan, handed over for the usual check and preview.
+export function ImportForm({
+  destinations,
+  initialText = "",
+  initialDestination = "me",
+}: {
+  destinations: Destination[];
+  initialText?: string;
+  initialDestination?: string;
+}) {
   const [state, action, pending] = useActionState<ImportState, FormData>(importPlan, { status: "idle" });
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   // Editing after a check hides the preview, so you never apply something you didn't review.
   const [stale, setStale] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -57,7 +66,7 @@ export function ImportForm({ destinations }: { destinations: Destination[] }) {
 
       <label className="flex flex-col gap-1.5">
         <span className={ui.label}>Import into</span>
-        <select name="destination" className={ui.input} onChange={() => setStale(true)} defaultValue="me">
+        <select name="destination" className={ui.input} onChange={() => setStale(true)} defaultValue={initialDestination}>
           {destinations.map((d) => (
             <option key={d.id} value={d.id}>
               {d.label}

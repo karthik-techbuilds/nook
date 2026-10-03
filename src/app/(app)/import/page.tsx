@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Sparkles } from "lucide-react";
 import { ClaudeCard } from "./claude-card";
 import { ImportForm } from "./import-form";
 import { ui } from "@/components/ui";
@@ -61,6 +62,10 @@ export default async function ImportPage({ searchParams }: PageProps<"/import">)
       <section className={ui.card}>
         <ImportForm destinations={destinations} />
       </section>
+
+      <Link href="/generate" className={`${ui.buttonQuiet} w-full`}>
+        <Sparkles size={18} aria-hidden /> Generate a plan in the app
+      </Link>
 
       <ClaudeCard />
 

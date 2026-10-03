@@ -1,6 +1,6 @@
 # MVP plan: meal prep, habits and shared spaces
 
-Status: steps 1–5 built · 3 Oct 2026
+Status: steps 1–5 built, step 6 code ready (needs a Gemini key and migration 0005) · 3 Oct 2026
 
 The first release does three things well:
 
@@ -250,6 +250,14 @@ While building, sign-ups are **closed** on Supabase and `next dev` signs in auto
 - **Structured output** against the plan schema, then the normal checks and import preview. AI output never skips the preview.
 - **Safety checks before import:** warn under ~1,200 kcal a day, over ~1% body weight lost a week, or a plan that ignores a stated injury. Prompt rules ask for gradual loss and send medical conditions to a doctor. The app shows a "not medical advice" note.
 - **Quota:** the API key stays server-side only (`GEMINI_API_KEY`, never `NEXT_PUBLIC_`), with a per-user daily cap so the shared free quota can't be used up.
+
+Built (3 Oct 2026):
+
+- **Generate** (`/generate`, linked from Import): form → "Review what will be sent" shows the exact request plus the fixed format and safety rules → Generate → the plan opens in the normal import form for the check and preview.
+- `src/lib/ai/provider.ts` is the only file that calls Gemini (`generateContent`, structured JSON output, model `GEMINI_MODEL`, default `gemini-3.8-flash`). `src/lib/ai/request.ts` holds the form, scrubbing and safety checks. `src/lib/ai/server.ts` holds the cap and the flow.
+- Daily cap: `AI_DAILY_LIMIT` per person per 24 hours (default 5), counted in `ai_requests` (migration `0005`), which keeps token counts only, never the request or the plan.
+- Without a key, the review still works and **Copy request for Claude** sends the same request to Claude instead.
+- To switch on: apply `supabase/migrations/0005_ai_requests.sql`, then set `GEMINI_API_KEY` in `.env.local` and in Vercel (Project → Settings → Environment Variables) and redeploy.
 
 ---
 

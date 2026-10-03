@@ -1,6 +1,6 @@
 # MVP plan: meal prep, habits and shared spaces
 
-Status: steps 1–5 built, step 6 code ready (needs a Gemini key and migrations 0005–0006) · 3 Oct 2026
+Status: steps 1–5 built, step 6 code ready (needs a Gemini key and migrations 0005–0006), step 8 (Claude connector) built · 3 Oct 2026
 
 The first release does three things well:
 
@@ -238,6 +238,7 @@ Each step is usable on its own before the next starts.
 | **5. Claude bridge + export** | Copy-instructions, copy-my-week, JSON export | A plan built in Claude goes live without hand-editing |
 | **6. In-app plan generation** | "Generate plan" form → minimal request (see below) → Gemini free tier → same import preview | A month's plan generated, previewed and applied in the app |
 
+| **8. Claude connector (MCP)** | `/api/mcp` with plan tools, sign-in through Supabase's OAuth server, consent page | You review your week in Claude and it imports the new plan without copy and paste |
 | **7. Open the doors** | Turn public sign-ups back on (`disable_signup: false`), set the Supabase site URL to the deployed address, delete the `dev_*` test users | Your housemate creates a real account and joins your space |
 
 While building, sign-ups are **closed** on Supabase and `next dev` signs in automatically as `@dev_me` (`DEV_LOGIN_AS` / `DEV_LOGIN_PIN` in `.env.local`). Settings has a dev-only switch to `@dev_housemate` for testing shared spaces. Production builds ignore all of this.
@@ -262,6 +263,19 @@ Built (3 Oct 2026):
 - Safety notes: each injury or condition listed must be named in the plan's "Safety notes" guide page, or the preview warns.
 - One automatic retry when Gemini is overloaded (500/503).
 - To switch on: apply `supabase/migrations/0005_ai_requests.sql` (and `0006_delete_account.sql` for account deletion), then set `GEMINI_API_KEY` in `.env.local` and in Vercel (Project → Settings → Environment Variables) and redeploy.
+
+### Claude connector (step 8)
+
+A remote MCP server, so Claude reads Daybook and imports plans directly, on the Claude subscription (no API bill). It works in claude.ai (web and mobile), Claude Desktop and Claude Code. Copy and paste still works for anyone without it.
+
+- **Endpoint:** `/api/mcp` (`mcp-handler`, stateless, so it runs as a normal Vercel function).
+- **Sign-in:** Supabase's OAuth 2.1 server, with dynamic client registration. Claude finds it through `/.well-known/oauth-protected-resource/api/mcp`, sends you to `/oauth/consent` (username + PIN if signed out), and you tap Allow. The token is an ordinary Supabase access token for you, so **RLS applies exactly as in the app**. The connector never uses the secret key.
+- **Tools** (`src/lib/mcp/tools.ts`): `get_plan_format`, `list_spaces`, `get_my_week`, `get_plan`, `preview_plan` (read-only), and `import_plan`, which runs the same checks and `apply_plan` transaction as the Import screen (`src/lib/plan/import.ts`) and lands in import history.
+- **Writes apply directly** once you agree in chat: the server instructions tell Claude to preview, show the changes and ask first. Undo is a re-import from history.
+- **Plans only** for now. Ticking habits or logging energy and sleep from Claude can come later.
+- Revoke a connection: remove the connector in Claude. Supabase also lists the registered clients under Authentication → OAuth Apps.
+
+To switch on: in Supabase, Authentication → OAuth Server: enable it, set the authorization path to `/oauth/consent` and allow dynamic registration (the site URL is already the Vercel address). Then in Claude: Settings → Connectors → Add custom connector → `https://daybook-life.vercel.app/api/mcp`.
 
 ---
 
@@ -291,7 +305,8 @@ Things that are cheap now and expensive to add later:
 - **Workout logger, swim tracker**, weekly review.
 - **Shared goals with cumulative progress** ("household reads 24 books this year").
 - **Finance**: personal expenses and household shared expenses or splits. These reuse the same Me/space scopes and RLS pattern.
-- **Claude API** (automatic weekly review) or an **MCP connector** (Claude writes plans directly). Both reuse the plan format.
+- **Claude API** (automatic weekly review). Reuses the plan format.
+- **More connector tools**: tick habits, log energy and sleep.
 - **Per-member overrides** on shared habits.
 
 ## 9. Decisions (2 Oct 2026)

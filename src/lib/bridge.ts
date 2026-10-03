@@ -83,7 +83,8 @@ function habitLines(h: HabitView, today: string) {
 
 // The last 7 days as a prompt for a weekly review in Claude, ending with the
 // current plan so Claude can send back changes that keep the same habit keys.
-export async function myWeekForClaude(supabase: SupabaseClient, userId: string): Promise<string> {
+// Through the connector, Claude applies changes with its tools instead.
+export async function myWeekForClaude(supabase: SupabaseClient, userId: string, { connector = false } = {}): Promise<string> {
   const profile = await loadProfile(supabase, userId);
   const today = todayFor(profile);
   const from = addDays(today, -6);
@@ -98,7 +99,9 @@ export async function myWeekForClaude(supabase: SupabaseClient, userId: string):
   const out: string[] = [
     `Here's my week in Daybook, my habit app (${formatDay(from)} to ${formatDay(today)}, today is ${formatDay(today)}).`,
     "Please review it with me: what went well, where I slipped and what might explain it, and one or two small changes for next week. Days on the minimum version still count.",
-    "If we change the plan, export a daybook.plan/v1 file with only the sections that change, keeping existing habit keys. (The format rules are in my project instructions. If you don't have them, ask me for them.)",
+    connector
+      ? "If we change the plan, write a daybook.plan/v1 plan with only the sections that change, keeping existing habit keys, then preview_plan, show me the changes and import_plan once I agree."
+      : "If we change the plan, export a daybook.plan/v1 file with only the sections that change, keeping existing habit keys. (The format rules are in my project instructions. If you don't have them, ask me for them.)",
   ];
 
   const mine = habits.filter(isYours);

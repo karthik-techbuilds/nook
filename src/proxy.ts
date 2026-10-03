@@ -53,8 +53,9 @@ function redirectKeepingCookies(to: URL, from: NextResponse) {
   return res;
 }
 
+// The Claude connector (api/mcp, .well-known) signs in with bearer tokens, not cookies.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon|apple-icon|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon|apple-icon|api/mcp|\\.well-known|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

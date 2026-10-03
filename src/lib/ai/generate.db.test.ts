@@ -8,11 +8,12 @@ import { readForm } from "./request";
 import { buildRequest, generate } from "./server";
 
 const plan = readFileSync("plans/my-plan.json", "utf8");
-const form = (destination = "me") => {
+const form = (destination = "me", keepHabits = false) => {
   const f = new FormData();
   const fields = { destination, goal: "lose", weeks: "4", people: "1", ageRange: "25–34", sex: "male", heightCm: "175", weightKg: "82", activity: "light", exerciseDays: "4", notes: "Cooking with Housemate (test)" };
   for (const [k, v] of Object.entries(fields)) f.append(k, v);
   f.append("sections", "habits");
+  if (keepHabits) f.append("keepHabits", "on");
   const r = readForm(f);
   if (!r.success) throw r.error;
   return r.data;
@@ -60,9 +61,24 @@ describe.skipIf(!dbTestsEnabled)("plan generation", () => {
     expect(result).toMatchObject({ ok: false, errors: ["name: is missing"], planText: '{"format":"daybook.plan/v1"}' });
   });
 
+  it("keeps current habits in front of new ones, so nothing is archived", async (ctx) => {
+    if (!migrated) ctx.skip();
+    await me.client.rpc("apply_plan", {
+      p_group: null,
+      p_plan: { format: "daybook.plan/v1", name: "Mine", habits: [{ key: "read", name: "Read 20 min", schedule: "daily" }] },
+      p_raw: {},
+      p_summary: {},
+    });
+    const generated = JSON.stringify({ format: "daybook.plan/v1", name: "New", habits: [{ key: "read", name: "Read (dupe)" }, { key: "walk", name: "Walk" }] });
+    const fake = vi.fn(async () => ({ json: generated, inputTokens: 1, outputTokens: 1 }));
+    const result = await generate(me.client, me.id, form("me", true), fake);
+    expect((fake.mock.calls[0] as unknown as string[])[1]).toContain("Current habits: Read 20 min.");
+    expect(result.ok && JSON.parse(result.planText).habits.map((h: { name: string }) => h.name)).toEqual(["Read 20 min", "Walk"]);
+  });
+
   it("stops at the daily limit without calling Gemini", async (ctx) => {
     if (!migrated) ctx.skip();
-    vi.stubEnv("AI_DAILY_LIMIT", "2");
+    vi.stubEnv("AI_DAILY_LIMIT", "3");
     const fake = vi.fn();
     const result = await generate(me.client, me.id, form(), fake);
     expect(result).toMatchObject({ ok: false, error: expect.stringMatching(/daily limit/) });

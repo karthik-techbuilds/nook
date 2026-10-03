@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/session";
 
 export type SettingsState = { error?: string; saved?: boolean };
@@ -24,4 +25,20 @@ export async function saveProfile(_: SettingsState, formData: FormData): Promise
   if (error) return { error: error.message };
   revalidatePath("/", "layout");
   return { saved: true };
+}
+
+export type DeleteState = { error?: string };
+
+// Typing your username confirms it. Spaces you share carry on without you.
+export async function deleteAccount(_: DeleteState, formData: FormData): Promise<DeleteState> {
+  const { supabase, userId } = await requireUser();
+  const { data: profile } = await supabase.from("profiles").select("username").eq("id", userId).single();
+  const typed = String(formData.get("confirm") ?? "").trim().replace(/^@/, "").toLowerCase();
+  if (!profile?.username || typed !== profile.username) return { error: `Type your username, ${profile?.username ?? ""}, to confirm.` };
+
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) return { error: `Couldn't delete your account: ${error.message}` };
+  // The account is gone, so only the cookies on this device are left to clear.
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/login?deleted=1");
 }

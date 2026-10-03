@@ -1,6 +1,6 @@
 # MVP plan: meal prep, habits and shared spaces
 
-Status: steps 1–5 built, step 6 code ready (needs a Gemini key and migration 0005) · 3 Oct 2026
+Status: steps 1–5 built, step 6 code ready (needs a Gemini key and migrations 0005–0006) · 3 Oct 2026
 
 The first release does three things well:
 
@@ -219,7 +219,7 @@ Realtime:
 | **Habits** | Per-habit current and best streak, 8-week calendar, pause, archive |
 | **Import** | Paste or upload, destination, preview, apply, history. "Plan with Claude" card: copy instructions, copy my week |
 | **Spaces** | Create a space, invite code, join, members, leave |
-| **Settings** | Name, timezone, day start, export all my data (JSON) |
+| **Settings** | Name, timezone, day start, export all my data (JSON), delete my account |
 
 Mobile-first, installable as a PWA (manifest and icon). Dark theme follows the system. Tap targets at least 44px.
 
@@ -257,7 +257,11 @@ Built (3 Oct 2026):
 - `src/lib/ai/provider.ts` is the only file that calls Gemini (`generateContent`, structured JSON output, model `GEMINI_MODEL`, default `gemini-3.8-flash`). `src/lib/ai/request.ts` holds the form, scrubbing and safety checks. `src/lib/ai/server.ts` holds the cap and the flow.
 - Daily cap: `AI_DAILY_LIMIT` per person per 24 hours (default 5), counted in `ai_requests` (migration `0005`), which keeps token counts only, never the request or the plan.
 - Without a key, the review still works and **Copy request for Claude** sends the same request to Claude instead.
-- To switch on: apply `supabase/migrations/0005_ai_requests.sql`, then set `GEMINI_API_KEY` in `.env.local` and in Vercel (Project → Settings → Environment Variables) and redeploy.
+- **Keep my current habits** (on by default): current habit names are added to the request (shown on the review screen) and the current habits are put back in front of the generated ones, so a generated plan adds habits instead of archiving yours.
+- Meals stay one repeating week; longer plans describe later changes in phase notes.
+- Safety notes: each injury or condition listed must be named in the plan's "Safety notes" guide page, or the preview warns.
+- One automatic retry when Gemini is overloaded (500/503).
+- To switch on: apply `supabase/migrations/0005_ai_requests.sql` (and `0006_delete_account.sql` for account deletion), then set `GEMINI_API_KEY` in `.env.local` and in Vercel (Project → Settings → Environment Variables) and redeploy.
 
 ---
 
@@ -274,7 +278,7 @@ Things that are cheap now and expensive to add later:
 - **`for` on meal slots**, so different diets work in one kitchen.
 - **Live groceries**, for two people in the same store.
 - **Import history**, so you can see who replaced the meal plan and roll back.
-- **Data export and account deletion**, which you owe housemates and friends.
+- **Data export and account deletion**, which you owe housemates and friends. Both built: deletion (`delete_my_account()`, migration `0006`) leaves each space the way Leave does, then deletes the sign-in, which cascades to everything personal.
 - **Housemates who don't use Claude**: only one person needs to import. Everyone else just ticks.
 
 ---

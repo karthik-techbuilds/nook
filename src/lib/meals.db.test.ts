@@ -65,6 +65,9 @@ describe.skipIf(!dbTestsEnabled)("shared groceries against Supabase", () => {
     const mateSub = await firstChange(mate, spaceId, 10_000);
     const outsiderSub = await firstChange(outsider, spaceId, 6_000);
     await Promise.all([mateSub.ready, outsiderSub.ready]);
+    // SUBSCRIBED arrives a moment before the server starts sending row changes,
+    // so an update made straight away can be missed (seen when all suites run together).
+    await new Promise((r) => setTimeout(r, 1_500));
 
     const { data: item } = await me.client.from("grocery_items").select("id").eq("scope_id", spaceId).eq("name", "Paneer").single();
     const { error } = await me.client

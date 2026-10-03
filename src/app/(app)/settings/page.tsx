@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download } from "lucide-react";
+import { DeleteAccount } from "./delete-account";
 import { ProfileForm } from "./profile-form";
 import { devSwitchUser, signOut } from "../../(auth)/actions";
 import { DEV_USERS, devLogin } from "@/lib/dev-login";
@@ -64,6 +65,8 @@ export default async function SettingsPage() {
           <button className={`${ui.buttonQuiet} w-full`}>Sign out</button>
         </form>
       )}
+
+      {profile?.username && <DeleteAccount username={profile.username} />}
     </>
   );
 }

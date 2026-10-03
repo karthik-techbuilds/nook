@@ -59,7 +59,13 @@ describe("scrub", () => {
     );
   });
   it("keeps numbers that aren't phone numbers and words that contain a name", () => {
-    expect(scrub("2 eggs, 3x a week, 1500 kcal, kakadu plum", ["kak"])).toBe("2 eggs, 3x a week, 1500 kcal, kakadu plum");
+    expect(scrub("2 eggs, 3x a week, 1500-1800 kcal from 2026-10-05, kakadu plum", ["kak"])).toBe(
+      "2 eggs, 3x a week, 1500-1800 kcal from 2026-10-05, kakadu plum",
+    );
+  });
+  it("doesn't treat ordinary words in a display name as names", () => {
+    expect(scrub("Help me cook for the family", ["Me (test)", "The Cook"])).toBe("Help me cook for the family");
+    expect(scrub("Lunch with Me (test)", ["Me (test)"])).toBe("Lunch with [name]");
   });
 });
 
@@ -79,6 +85,14 @@ describe("buildPrompt", () => {
   });
 });
 
+describe("keeping current habits", () => {
+  it("lists them (scrubbed) only when habits are being planned", () => {
+    const opts = { startsOn: "2026-10-05", isSpace: false, names: ["Priya"], existingHabits: ["Gym or swim", "Call Priya"] };
+    expect(buildPrompt(form(), opts)).toContain("add only new ones that fit around them. Current habits: Gym or swim; Call [name].");
+    expect(buildPrompt(form({ sections: ["meals"] }), opts)).not.toContain("Current habits");
+  });
+});
+
 describe("safety checks", () => {
   it("warns before sending when the asked pace is over 1% a week", () => {
     expect(checkForm(form({ targetWeightKg: "70", weeks: "4" }))[0]).toMatch(/3\.0 kg a week, more than 1%/);
@@ -92,8 +106,13 @@ describe("safety checks", () => {
     expect(warnings).toEqual([
       expect.stringMatching(/1000 kcal a day, below 1200/),
       expect.stringMatching(/1\.5 kg a week/),
-      expect.stringMatching(/injury or condition/),
+      expect.stringMatching(/safety notes don't mention: sore left knee/),
     ]);
+  });
+  it("checks each injury against the safety notes, ignoring vague words", () => {
+    const f = form({ injuries: "sore left knee, thyroid and lower back pain" });
+    const p = plan({ guide: [{ title: "Safety notes", body: "Knees: no jumping. Leftover soup is fine." }] });
+    expect(checkPlan(p, f)).toEqual([expect.stringMatching(/don't mention: thyroid, lower back pain\./)]);
   });
   it("is quiet for a sensible plan that handles the injury", () => {
     const f = form({ injuries: "sore left knee" });
@@ -134,10 +153,22 @@ describe("generatePlanJson (Gemini)", () => {
     expect(body.systemInstruction.parts[0].text).toBe("system");
   });
 
+  it("retries once when Gemini is overloaded", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "k");
+    const ok = { candidates: [{ content: { parts: [{ text: "{}" }] }, finishReason: "STOP" }] };
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("{}", { status: 503 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(ok), { status: 200 }));
+    await expect(generatePlanJson("s", "p", fetcher)).resolves.toMatchObject({ json: "{}" });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
     [429, {}, /free quota/],
     [400, { error: { message: "API key not valid" } }, /API key not valid/],
     [500, {}, /problem \(500\)/],
+    [404, {}, /isn't available. Set GEMINI_MODEL/],
     [200, { promptFeedback: { blockReason: "SAFETY" } }, /blocked/],
     [200, { candidates: [{ content: { parts: [{ text: "{" }] }, finishReason: "MAX_TOKENS" }] }, /too long/],
   ])("turns HTTP %i into a plain message", async (status, body, message) => {

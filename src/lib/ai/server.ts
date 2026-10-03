@@ -4,6 +4,7 @@ import path from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadProfile, todayFor } from "../checkins";
 import { addDays, weekdayOf } from "../dates";
+import { exportPlan } from "../plan/export";
 import { parsePlanText } from "../plan/parse";
 import { WEEKDAYS } from "../plan/schema";
 import { loadDestinations, type Destination } from "../plan/server";
@@ -25,7 +26,9 @@ export async function systemInstruction() {
   return `You write plans for Daybook, a habit and meal-prep app.\n\n${spec.trim()}\n\n${SAFETY_RULES}`;
 }
 
-export type BuiltRequest = { destination: Destination; prompt: string; warnings: string[] };
+export type BuiltRequest = { destination: Destination; prompt: string; warnings: string[]; currentHabits: Record<string, unknown>[] };
+
+const scopeOf = (d: Destination, userId: string) => (d.isSpace ? { groupId: d.id } : { userId });
 
 // The exact request for a form, as shown on the review screen and as sent.
 export async function buildRequest(supabase: SupabaseClient, userId: string, form: GenerateForm): Promise<BuiltRequest> {
@@ -35,10 +38,19 @@ export async function buildRequest(supabase: SupabaseClient, userId: string, for
   const today = todayFor(profile);
   // Plans start on a Monday: today if it is one, otherwise the next.
   const startsOn = addDays(today, (7 - WEEKDAYS.indexOf(weekdayOf(today))) % 7);
+  const keep = form.keepHabits && form.sections.includes("habits");
+  const current = keep ? await exportPlan(supabase, scopeOf(destination, userId), ["habits"]) : null;
+  const currentHabits = (current?.habits ?? []) as Record<string, unknown>[];
   return {
     destination,
-    prompt: buildPrompt(form, { startsOn, isSpace: destination.isSpace, names }),
+    prompt: buildPrompt(form, {
+      startsOn,
+      isSpace: destination.isSpace,
+      names,
+      existingHabits: currentHabits.map((h) => String(h.name)),
+    }),
     warnings: checkForm(form),
+    currentHabits,
   };
 }
 
@@ -55,7 +67,7 @@ export async function usedToday(supabase: SupabaseClient, userId: string) {
 
 export type Generated =
   | { ok: true; planText: string; warnings: string[]; destination: Destination }
-  | { ok: false; error: string; planText?: string; errors?: string[] };
+  | { ok: false; error: string; planText?: string; errors?: string[]; destination?: Destination };
 
 // Checks the cap, sends the request, and checks what comes back. The result
 // still goes through the normal import preview before anything is saved.
@@ -66,7 +78,7 @@ export async function generate(
   generator: typeof generatePlanJson = generatePlanJson,
 ): Promise<Generated> {
   try {
-    const { destination, prompt, warnings } = await buildRequest(supabase, userId, form);
+    const { destination, prompt, warnings, currentHabits } = await buildRequest(supabase, userId, form);
     if ((await usedToday(supabase, userId)) >= dailyLimit()) {
       return { ok: false, error: `You've generated ${dailyLimit()} plans in the last 24 hours, the daily limit. Try again tomorrow, or use "Copy request for Claude".` };
     }
@@ -89,9 +101,24 @@ export async function generate(
       .update({ ok: true, input_tokens: result.inputTokens, output_tokens: result.outputTokens })
       .eq("id", row.id);
 
-    const parsed = parsePlanText(result.json);
+    let text = result.json;
+    // Keeping current habits: put them back in front, so the import doesn't archive them.
+    if (currentHabits.length) {
+      try {
+        const raw = JSON.parse(text);
+        if (Array.isArray(raw.habits)) {
+          const kept = new Set(currentHabits.map((h) => h.key));
+          raw.habits = [...currentHabits, ...raw.habits.filter((h: { key?: unknown }) => !kept.has(h.key))];
+          text = JSON.stringify(raw);
+        }
+      } catch {
+        // Not JSON: the checks below say so.
+      }
+    }
+
+    const parsed = parsePlanText(text);
     if (!parsed.ok) {
-      return { ok: false, error: "The generated plan didn't pass the checks.", errors: parsed.errors, planText: result.json };
+      return { ok: false, error: "The generated plan didn't pass the checks.", errors: parsed.errors, planText: text, destination };
     }
     return {
       ok: true,

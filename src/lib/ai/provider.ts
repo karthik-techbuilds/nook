@@ -15,6 +15,8 @@ export const aiConfigured = () => Boolean(process.env.GEMINI_API_KEY);
 
 export class AiError extends Error {}
 
+const RETRY_DELAY_MS = process.env.NODE_ENV === "test" ? 0 : 2_000;
+
 type GeminiResponse = {
   candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[];
   promptFeedback?: { blockReason?: string };
@@ -28,30 +30,39 @@ export async function generatePlanJson(system: string, prompt: string, fetcher: 
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new AiError("Plan generation isn't set up yet (no GEMINI_API_KEY).");
 
+  const request = {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseJsonSchema: planJsonSchema,
+        maxOutputTokens: 32_768,
+        temperature: 0.7,
+      },
+    }),
+  };
+  const deadline = AbortSignal.timeout(110_000);
+
   let res: Response;
   try {
-    res = await fetcher(ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseJsonSchema: planJsonSchema,
-          maxOutputTokens: 32_768,
-          temperature: 0.7,
-        },
-      }),
-      signal: AbortSignal.timeout(110_000),
-    });
+    res = await fetcher(ENDPOINT, { ...request, signal: deadline });
+    // "Overloaded" errors are common on the free tier and usually pass: try once more.
+    if (res.status === 500 || res.status === 503) {
+      await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+      res = await fetcher(ENDPOINT, { ...request, signal: deadline });
+    }
   } catch (e) {
-    throw new AiError((e as Error).name === "TimeoutError" ? "Gemini took too long. Try again, or plan fewer weeks." : "Couldn't reach Gemini. Check your connection and try again.");
+    const name = (e as Error).name;
+    throw new AiError(name === "TimeoutError" || name === "AbortError" ? "Gemini took too long. Try again, or plan fewer weeks." : "Couldn't reach Gemini. Check your connection and try again.");
   }
 
   const body = (await res.json().catch(() => ({}))) as GeminiResponse;
   if (!res.ok) {
     if (res.status === 429) throw new AiError("Gemini's free quota is used up for now. Try again in a minute, or tomorrow.");
+    if (res.status === 404) throw new AiError(`The model "${MODEL}" isn't available. Set GEMINI_MODEL to a current Flash model.`);
     if (res.status === 400 || res.status === 403) throw new AiError(`Gemini refused the request: ${body.error?.message ?? res.statusText}`);
     throw new AiError(`Gemini had a problem (${res.status}). Try again in a bit.`);
   }

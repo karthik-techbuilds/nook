@@ -45,6 +45,8 @@ export const generateFormSchema = z
     equipment: freeText,
     injuries: freeText,
     notes: freeText,
+    // Checkbox: present means on.
+    keepHabits: z.preprocess((v) => v === "on" || v === true, z.boolean()),
   })
   .superRefine((f, ctx) => {
     if (f.goal === "lose" && f.targetWeightKg !== undefined && f.targetWeightKg >= f.weightKg) {
@@ -68,14 +70,19 @@ export function readForm(fd: FormData) {
 // ------------------------------------------------------------ scrubbing
 
 const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
-// 8+ digits, allowing spaces, dashes, dots and brackets between them (+91 98765 43210).
-const PHONE = /\+?\d[\d\s().-]{6,}\d/g;
+// 10+ digits, allowing spaces, dashes, dots and brackets between them (+91 98765 43210).
+// Shorter runs are left alone: dates, "1500-1800 kcal".
+const PHONE = /\+?\d[\d\s().-]{8,}\d/g;
+// Parts of a display name that are ordinary words ("Me (test)", "The Cook") stay.
+const COMMON = new Set(["the", "and", "you", "her", "him", "his", "she", "test", "mom", "dad", "home", "cook", "for", "not"]);
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // `names`: your own and your housemates' names and usernames.
 export function scrub(text: string, names: string[]): string {
-  let out = text.replace(EMAIL, "[email]").replace(PHONE, (m) => (m.replace(/\D/g, "").length >= 8 ? "[phone]" : m));
-  const words = [...new Set(names.flatMap((n) => [n, ...n.split(/\s+/)]).map((n) => n.replace(/^@/, "").trim()))]
+  let out = text.replace(EMAIL, "[email]").replace(PHONE, (m) => (m.replace(/\D/g, "").length >= 10 ? "[phone]" : m));
+  // Whole names always; single parts of a name only when they look like a name.
+  const parts = names.flatMap((n) => n.split(/[\s()]+/)).filter((w) => w.length >= 3 && !COMMON.has(w.toLowerCase()));
+  const words = [...new Set([...names, ...parts].map((n) => n.replace(/^@/, "").trim()))]
     .filter((n) => n.length >= 2)
     .sort((a, b) => b.length - a.length);
   for (const w of words) out = out.replace(new RegExp(`(?<![\\w@])@?${escape(w)}(?!\\w)`, "gi"), "[name]");
@@ -105,7 +112,10 @@ export function checkForm(f: GenerateForm): string[] {
   return warnings;
 }
 
-export function buildPrompt(f: GenerateForm, opts: { startsOn: string; isSpace: boolean; names: string[] }): string {
+export function buildPrompt(
+  f: GenerateForm,
+  opts: { startsOn: string; isSpace: boolean; names: string[]; existingHabits?: string[] },
+): string {
   const s = (t: string) => scrub(t, opts.names);
   const change = weeklyChangeKg(f);
   const header = [
@@ -114,6 +124,8 @@ export function buildPrompt(f: GenerateForm, opts: { startsOn: string; isSpace: 
     `Plan: ${f.sections.map((x) => SECTIONS[x]).join("; ")}`,
     opts.isSpace && `This is a shared household plan for ${f.people} people. The details below are for the person asking.`,
     !opts.isSpace && f.people > 1 && `Meals are cooked for ${f.people} people.`,
+    f.sections.includes("habits") && opts.existingHabits?.length &&
+      `I'm keeping my current habits, so add only new ones that fit around them. Current habits: ${opts.existingHabits.map(s).join("; ")}.`,
   ];
   const about = [
     "About me:",
@@ -145,11 +157,15 @@ export const SAFETY_RULES = `
 - Respect every diet rule exactly. Use only the equipment listed.
 - Build up gradually: start habits small and use "minimum" for a scaled-down version.
 - If meals are asked for: include recipes for the meals, a batch-prep list and one combined grocery list for a week, with quantities for the number of people.
+- Meals, prep and groceries describe one week, which repeats in the app until a new plan replaces it. Don't number days beyond Sunday. For a longer plan, describe how meals change in later phases in the phase notes.
 - Use phases when the plan is longer than 2 weeks.
 - This isn't medical advice, and the plan shouldn't pretend to be.
 `.trim();
 
 // ------------------------------------------------------------ checking the result
+
+// Words that say nothing about which body part or condition it is.
+const VAGUE = new Set(["sore", "left", "right", "pain", "painful", "mild", "minor", "bad", "weak", "old", "injury", "injured", "issue", "issues", "problem", "problems", "chronic", "slight", "some", "have", "with", "the", "my", "both", "lower", "upper"]);
 
 // Warnings on a generated plan, shown above the import preview.
 export function checkPlan(plan: Plan, f: GenerateForm): string[] {
@@ -162,12 +178,19 @@ export function checkPlan(plan: Plan, f: GenerateForm): string[] {
     warnings.push(`The plan aims to lose ${(-change).toFixed(1)} kg a week, more than 1% of your weight. That's faster than is safe.`);
   }
 
+  // Each injury or condition ("sore left knee, thyroid") should be named in the Safety notes page.
   if (f.injuries) {
-    const text = JSON.stringify(plan).toLowerCase();
-    const words = f.injuries.toLowerCase().match(/[a-z]{4,}/g) ?? [];
-    const mentioned = words.some((w) => text.includes(w));
-    const hasSafety = plan.guide?.some((g) => /safety/i.test(g.title));
-    if (!mentioned || !hasSafety) warnings.push("The plan may not account for the injury or condition you mentioned. Check the exercises carefully before starting.");
+    const safety = (plan.guide ?? []).filter((g) => /safety/i.test(g.title)).map((g) => `${g.title} ${g.body}`.toLowerCase()).join(" ");
+    const missed = f.injuries
+      .split(/[,;\n]|\band\b/)
+      .map((item) => item.trim())
+      .filter((item) => {
+        const words = (item.toLowerCase().match(/[a-z]{3,}/g) ?? []).filter((w) => !VAGUE.has(w));
+        return words.length > 0 && !words.some((w) => safety.includes(w.replace(/s$/, "")));
+      });
+    if (missed.length) {
+      warnings.push(`The plan's safety notes don't mention: ${missed.join(", ")}. Check the exercises carefully before starting.`);
+    }
   }
 
   const missing = f.sections.filter((x) => (x === "meals" ? !plan.meals : !plan[x]?.length));

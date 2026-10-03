@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ClaudeCard } from "./claude-card";
 import { ImportForm } from "./import-form";
 import { ui } from "@/components/ui";
 import { loadDestinations } from "@/lib/plan/server";
@@ -60,6 +61,8 @@ export default async function ImportPage({ searchParams }: PageProps<"/import">)
       <section className={ui.card}>
         <ImportForm destinations={destinations} />
       </section>
+
+      <ClaudeCard />
 
       {history && history.length > 0 && (
         <section className={`${ui.card} flex flex-col gap-1`}>

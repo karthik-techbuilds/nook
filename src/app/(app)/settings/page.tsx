@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Download } from "lucide-react";
 import { ProfileForm } from "./profile-form";
 import { devSwitchUser, signOut } from "../../(auth)/actions";
 import { DEV_USERS, devLogin } from "@/lib/dev-login";
@@ -27,6 +29,22 @@ export default async function SettingsPage() {
           profile={profile ?? { display_name: null, timezone: "Asia/Kolkata", day_start_hour: 4 }}
           timezones={Intl.supportedValuesOf("timeZone")}
         />
+      </section>
+
+      <section className={`${ui.card} flex flex-col gap-3`}>
+        <div className="flex flex-col gap-1">
+          <h2 className={ui.h2}>Your data</h2>
+          <p className={ui.muted}>
+            One JSON file with your profile, plans, check-ins, energy and sleep, and import history. Shared plans are included, but
+            only your own ticks. Each plan inside can be imported again.
+          </p>
+        </div>
+        <a href="/settings/export" download className={`${ui.buttonQuiet} w-full`}>
+          <Download size={18} aria-hidden /> Export all my data
+        </a>
+        <p className={ui.muted}>
+          Copy buttons for Claude are on <Link href="/import" className="underline">Import</Link>.
+        </p>
       </section>
 
       {devLogin ? (

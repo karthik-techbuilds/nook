@@ -1,6 +1,6 @@
 # MVP plan: meal prep, habits and shared spaces
 
-Status: steps 1–4 built · 2 Oct 2026
+Status: steps 1–5 built · 3 Oct 2026
 
 The first release does three things well:
 
@@ -164,7 +164,12 @@ Meal plans **repeat weekly until replaced**, so a week with no fresh import stil
 ### Claude bridge, without an API
 
 - **"Copy instructions for Claude"**: copies the format spec and rules. Best placed in a Claude Project's instructions.
-- **"Copy my week for Claude"**: copies the week's habits, streaks, misses and notes as a prompt for review.
+- **"Copy my week for Claude"**: copies the last 7 days (habits, streaks, misses, energy and sleep, notes) as a prompt for review, ending with each scope's current habits and meals as plan JSON so Claude's changes keep the same keys. Prep, groceries, recipes and guide pages are left out to keep it short: an import never removes recipes or guide pages, and Claude rewrites prep and groceries with the meals.
+- Both buttons live on the Import screen, next to where Claude's reply gets pasted.
+
+### Export
+
+Settings → **Export all my data** downloads one JSON file (`daybook.export/v1`): profile, spaces, every plan you can see as a re-importable `daybook.plan/v1` file, archived habits, your own ticks only (never a housemate's), pauses, energy and sleep, and the imports you made.
 
 ---
 
@@ -212,9 +217,9 @@ Realtime:
 | **Today** (home) | Protected habits first, then the rest by time. One tap = done, long-press = scaled. Streak shown, "don't miss twice" tag, today's meals from your household, optional energy and sleep entry. Each shared item shows a small space label. |
 | **Meals** | Week grid (days × slots), tap for recipe or notes. Tabs: **Week · Prep · Groceries · Guide**. Groceries are grouped by category, checkable, live-synced, with "copy as text" for Instamart. |
 | **Habits** | Per-habit current and best streak, 8-week calendar, pause, archive |
-| **Import** | Paste or upload, destination, preview, apply, history |
+| **Import** | Paste or upload, destination, preview, apply, history. "Plan with Claude" card: copy instructions, copy my week |
 | **Spaces** | Create a space, invite code, join, members, leave |
-| **Settings** | Name, timezone, day start, Claude copy buttons, export all my data (JSON) |
+| **Settings** | Name, timezone, day start, export all my data (JSON) |
 
 Mobile-first, installable as a PWA (manifest and icon). Dark theme follows the system. Tap targets at least 44px.
 

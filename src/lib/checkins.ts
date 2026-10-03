@@ -8,6 +8,7 @@ const HISTORY_DAYS = 400;
 
 export type HabitView = {
   id: string;
+  key: string;
   name: string;
   protected: boolean;
   time: string | null;
@@ -51,7 +52,7 @@ export async function loadHabits(
   const today = todayFor(profile);
   const { data: habits } = await supabase
     .from("habits")
-    .select("id, name, schedule, time_of_day, minimum, protected, completion, measure, notes, sort, created_at, group_id, groups(id, name), habit_participants(user_id)")
+    .select("id, key, name, schedule, time_of_day, minimum, protected, completion, measure, notes, sort, created_at, group_id, groups(id, name), habit_participants(user_id)")
     .is("archived_at", null)
     .order("protected", { ascending: false })
     .order("time_of_day", { nullsFirst: false })
@@ -98,6 +99,7 @@ export async function loadHabits(
 
     return {
       id: h.id,
+      key: h.key,
       name: h.name,
       protected: h.protected,
       time: h.time_of_day,

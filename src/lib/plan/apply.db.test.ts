@@ -2,32 +2,11 @@
 //   npm run test:db
 // Skipped by `npm test` (no env). Deletes its users, and so all their data, afterwards.
 import { readFileSync } from "node:fs";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestUser, dbTestsEnabled, deleteTestUsers, type TestUser } from "@/test/db";
-import { parsePlanText } from "./parse";
-import { computePreview, summarize, toDbPlan } from "./preview";
-import { loadCurrentState, loadMembers } from "./server";
+import { importText } from "@/test/import";
 
 const read = (f: string) => readFileSync(f, "utf8");
-
-// Same steps as the Import screen's "apply".
-async function importText(as: { client: SupabaseClient; id: string }, text: string, groupId: string | null) {
-  const parsed = parsePlanText(text);
-  if (!parsed.ok) throw new Error(parsed.errors.join("; "));
-  const [current, members] = await Promise.all([
-    loadCurrentState(as.client, groupId ?? as.id),
-    loadMembers(as.client, as.id, groupId),
-  ]);
-  const preview = computePreview(parsed.plan, current, Boolean(groupId));
-  const { error } = await as.client.rpc("apply_plan", {
-    p_group: groupId,
-    p_plan: toDbPlan(parsed.plan, members, Boolean(groupId)),
-    p_raw: parsed.raw,
-    p_summary: summarize(preview),
-  });
-  return { preview, error };
-}
 
 describe.skipIf(!dbTestsEnabled)("apply_plan against Supabase", () => {
   let me: TestUser;

@@ -276,7 +276,7 @@ A remote MCP server, so Claude reads Nook and imports plans directly, on the Cla
 - **Plans only** for now. Ticking habits or logging energy and sleep from Claude can come later.
 - Revoke a connection: remove the connector in Claude. Supabase also lists the registered clients under Authentication → OAuth Apps.
 
-To switch on: in Supabase, Authentication → OAuth Server: enable it, set the authorization path to `/oauth/consent` and allow dynamic registration (the site URL is already the Vercel address). Then in Claude: Settings → Connectors → Add custom connector → `https://daybook-life.vercel.app/api/mcp`.
+To switch on: in Supabase, Authentication → OAuth Server: enable it, set the authorization path to `/oauth/consent` and allow dynamic registration (the site URL is already the Vercel address). Then in Claude: Settings → Connectors → Add custom connector → `https://nook-life.vercel.app/api/mcp`.
 
 ---
 

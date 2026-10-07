@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Check, Copy, RotateCcw } from "lucide-react";
 import { resetList, setGrocery } from "./actions";
+import { GroceryEdit } from "./row-edit";
 import { useLiveRows } from "./use-live-rows";
 import { ui } from "@/components/ui";
 
@@ -62,8 +63,8 @@ export function GroceryList({
 
   // A render helper rather than a nested component, so rows don't remount on every tick.
   const row = (item: GroceryItem) => (
-    <li key={item.id}>
-      <button type="button" onClick={() => toggle(item)} aria-pressed={Boolean(item.checked_by)} className="flex min-h-12 w-full items-center gap-3 py-1.5 text-left">
+    <li key={item.id} className="flex flex-wrap items-center">
+      <button type="button" onClick={() => toggle(item)} aria-pressed={Boolean(item.checked_by)} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 py-1.5 text-left">
         <span
           className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 ${
             item.checked_by ? "border-accent bg-accent text-on-accent" : "border-border text-transparent"
@@ -82,6 +83,7 @@ export function GroceryList({
           <span className="shrink-0 text-xs text-muted">{names[item.checked_by] ?? "someone"}</span>
         )}
       </button>
+      <GroceryEdit item={item} />
     </li>
   );
 

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GroceryList } from "./grocery-list";
+import { GroceryAdd, MealAdd, PrepAdd } from "./meal-add";
+import { MealEdit } from "./row-edit";
 import { PrepList } from "./prep-list";
 import { Markdown } from "@/components/markdown";
 import { ui } from "@/components/ui";
@@ -8,6 +10,7 @@ import { loadProfile, todayFor } from "@/lib/checkins";
 import { weekdayOf } from "@/lib/dates";
 import { DAY_LONG } from "@/lib/plan/describe";
 import { WEEKDAYS } from "@/lib/plan/schema";
+import { loadDestinations } from "@/lib/plan/server";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Meals" };
@@ -19,6 +22,7 @@ const TABS = [
   { id: "guide", label: "Guide" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
+const DEFAULT_SLOTS = ["breakfast", "lunch", "snack", "dinner"];
 
 export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
   const params = await searchParams;
@@ -45,20 +49,18 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
     });
 
   if (!scopes.length) {
+    const [profile, destinations] = await Promise.all([loadProfile(supabase, userId), loadDestinations(supabase)]);
     return (
       <>
         <h1 className={ui.h1}>Meals</h1>
-        <section className={`${ui.card} flex flex-col gap-3`}>
-          <div className="flex flex-col gap-1">
-            <h2 className={ui.h2}>No meal plan yet</h2>
-            <p className={ui.muted}>
-              Import a week of meals with recipes, a prep list and groceries. Import it into your household space to share it.
-            </p>
-          </div>
-          <Link href="/import" className={ui.button}>
-            Import a plan
-          </Link>
+        <section className={`${ui.card} flex flex-col gap-1`}>
+          <h2 className={ui.h2}>No meal plan yet</h2>
+          <p className={ui.muted}>Add your first meal below. Prep steps and groceries come next. Or import a whole week with recipes.</p>
         </section>
+        <MealAdd slots={DEFAULT_SLOTS} today={weekdayOf(todayFor(profile))} where="me" destinations={destinations} />
+        <Link href="/import" className={ui.buttonQuiet}>
+          Import a plan
+        </Link>
       </>
     );
   }
@@ -82,6 +84,7 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
   ]);
   const names = Object.fromEntries((people.data ?? []).map((p) => [p.id, p.display_name ?? "someone"]));
   const shared = Boolean(plan.group_id);
+  const where = plan.group_id ?? "me";
 
   const today = weekdayOf(todayFor(profile));
   const week = [...WEEKDAYS.slice(WEEKDAYS.indexOf(today)), ...WEEKDAYS.slice(0, WEEKDAYS.indexOf(today))];
@@ -131,6 +134,7 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
 
       {tab === "week" && (
         <>
+          <MealAdd slots={plan.meal_slots} today={today} where={where} />
           {(slots.data ?? []).length === 0 ? (
             <p className={`${ui.card} ${ui.muted}`}>No meals in this plan yet.</p>
           ) : (
@@ -156,7 +160,8 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
                     ) : (
                       <ul className="flex flex-col gap-2 pb-1">
                         {meals.map((m) => (
-                          <li key={m.id} className="flex flex-col">
+                          <li key={m.id} className="flex flex-wrap items-start">
+                            <div className="flex min-w-0 flex-1 flex-col">
                             <span className="flex justify-between gap-3 text-xs uppercase tracking-wide text-muted">
                               {m.slot}
                               {(m.kcal !== null || m.protein_g !== null) && (
@@ -178,6 +183,8 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
                               )}
                             </span>
                             {m.notes && <Markdown className="text-sm text-muted">{m.notes}</Markdown>}
+                            </div>
+                            <MealEdit meal={m} slots={plan.meal_slots} />
                           </li>
                         ))}
                       </ul>
@@ -218,18 +225,20 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
         </>
       )}
 
+      {tab === "prep" && <PrepAdd where={where} />}
       {tab === "prep" &&
         ((prep.data ?? []).length ? (
           <PrepList scopeId={scopeId} tasks={prep.data ?? []} names={names} me={userId} shared={shared} />
         ) : (
-          <p className={`${ui.card} ${ui.muted}`}>No prep list in this plan.</p>
+          <p className={`${ui.card} ${ui.muted}`}>No prep steps yet.</p>
         ))}
 
+      {tab === "groceries" && <GroceryAdd where={where} />}
       {tab === "groceries" &&
         ((groceries.data ?? []).length ? (
           <GroceryList scopeId={scopeId} items={groceries.data ?? []} names={names} me={userId} shared={shared} />
         ) : (
-          <p className={`${ui.card} ${ui.muted}`}>No grocery list in this plan.</p>
+          <p className={`${ui.card} ${ui.muted}`}>No groceries yet.</p>
         ))}
 
       {tab === "guide" &&

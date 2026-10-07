@@ -91,7 +91,7 @@ export async function loadGoals(supabase: SupabaseClient): Promise<Goal[]> {
 }
 
 // "Lose 6 kg" → "lose-6-kg", made unique within the scope.
-export function goalKey(title: string, taken: string[]) {
+export function goalKey(title: string, taken: string[], fallback = "goal") {
   const base =
     title
       .toLowerCase()
@@ -99,7 +99,7 @@ export function goalKey(title: string, taken: string[]) {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 32)
-      .replace(/-+$/, "") || "goal";
+      .replace(/-+$/, "") || fallback;
   const used = new Set(taken);
   if (!used.has(base)) return base;
   for (let i = 2; ; i++) if (!used.has(`${base}-${i}`)) return `${base}-${i}`;

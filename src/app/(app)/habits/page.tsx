@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Flame } from "lucide-react";
 import { endPause, joinHabit, leaveHabit } from "../checkin-actions";
+import { HabitAdd, HabitEdit } from "./habit-add";
 import { HabitNotes } from "./habit-notes";
 import { PauseForm } from "./pause-form";
 import { ui } from "@/components/ui";
@@ -9,6 +10,7 @@ import { isYours, loadHabits, loadProfile, todayFor, type HabitView } from "@/li
 import { addDays, daysBetween, formatDay, weekStart } from "@/lib/dates";
 import { DAY_LONG, describeMeasure, describeSchedule, formatTime } from "@/lib/plan/describe";
 import { WEEKDAYS } from "@/lib/plan/schema";
+import { loadDestinations } from "@/lib/plan/server";
 import { requireUser } from "@/lib/session";
 import type { DayState } from "@/lib/streaks";
 
@@ -51,6 +53,8 @@ export default async function HabitsPage() {
   const calendarDays = daysBetween(addDays(weekStart(today), -7 * (WEEKS - 1)), today) + 1;
   const habits = await loadHabits(supabase, userId, profile, today, calendarDays);
 
+  const destinations = await loadDestinations(supabase);
+
   const { data: allPauses } = await supabase
     .from("habit_pauses")
     .select("id, starts_on, ends_on, reason")
@@ -66,9 +70,10 @@ export default async function HabitsPage() {
         <section className={`${ui.card} flex flex-col gap-3`}>
           <div className="flex flex-col gap-1">
             <h2 className={ui.h2}>No habits yet</h2>
-            <p className={ui.muted}>Import a plan to add your habits.</p>
+            <p className={ui.muted}>Add one yourself, or import a plan to bring in a whole set.</p>
           </div>
-          <Link href="/import" className={ui.button}>
+          <HabitAdd destinations={destinations} primary />
+          <Link href="/import" className={ui.buttonQuiet}>
             Import a plan
           </Link>
         </section>
@@ -87,6 +92,8 @@ export default async function HabitsPage() {
   return (
     <>
       <h1 className={ui.h1}>Habits</h1>
+
+      <HabitAdd destinations={destinations} />
 
       <section className={`${ui.card} flex flex-col gap-3`}>
         <div className="flex flex-col gap-1">
@@ -176,6 +183,7 @@ export default async function HabitsPage() {
                       </button>
                     </form>
                   )}
+                  <HabitEdit habit={{ id: h.id, name: h.name, schedule: h.schedule, time: h.time, measure: h.measure, minimum: h.minimum }} />
                   {isYours(h) && <PauseForm habitId={h.id} today={today} label="Pause this habit" />}
                 </div>
               </details>

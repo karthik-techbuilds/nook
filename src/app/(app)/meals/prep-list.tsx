@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { Check, RotateCcw, Timer } from "lucide-react";
 import { resetList, setPrep } from "./actions";
+import { PrepEdit } from "./row-edit";
 import { useLiveRows } from "./use-live-rows";
 import { ui } from "@/components/ui";
 import { DAY_LONG } from "@/lib/plan/describe";
@@ -99,7 +100,7 @@ export function PrepList({
 
       <ol className={`${ui.card} flex flex-col divide-y divide-border py-1`}>
         {tasks.map((t) => (
-          <li key={t.id} className="flex items-center gap-3 py-2">
+          <li key={t.id} className="flex flex-wrap items-center gap-x-3 py-2">
             <button
               type="button"
               onClick={() => toggle(t)}
@@ -125,6 +126,7 @@ export function PrepList({
               {t.notes && <span className="text-sm text-muted">{t.notes}</span>}
             </div>
             {t.minutes && !t.done_by ? <StepTimer minutes={t.minutes} /> : null}
+            <PrepEdit task={t} />
           </li>
         ))}
       </ol>

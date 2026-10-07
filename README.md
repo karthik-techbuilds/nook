@@ -1,4 +1,4 @@
-# Daybook
+# Nook
 
 A personal app for you and the people you live with: habits and streaks, weekly meal prep, and plans imported from Claude. Personal finances come later.
 

@@ -129,7 +129,7 @@ describe.skipIf(!dbTestsEnabled)("Claude connector (MCP)", () => {
   it("returns the week as plain data, with no instructions in it", async () => {
     const { text } = await call(mine, "get_my_week");
     expect(text).toContain("Morning walk");
-    expect(text).toMatch(/^Daybook data for /);
+    expect(text).toMatch(/^Nook data for /);
     expect(text).not.toMatch(/Please review|preview_plan|import_plan/);
   });
 });

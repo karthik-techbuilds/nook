@@ -1,4 +1,4 @@
-# Daybook plan format (`daybook.plan/v1`)
+# Nook plan format (`daybook.plan/v1`)
 
 A plan is one JSON file. Paste it into **Import** in the app, choose **Just me** or a shared space, check the preview of changes, then apply.
 
@@ -8,7 +8,7 @@ This page is also written for Claude. Paste it into a Claude Project's instructi
 
 ## Instructions for Claude
 
-When asked to export a plan for Daybook:
+When asked to export a plan for Nook:
 
 1. Reply with **one JSON object** in a single ```json code block. No comments inside the JSON.
 2. Include only the sections the plan covers. **A section left out is not changed in the app**, so a weekly meal plan doesn't need the habits.

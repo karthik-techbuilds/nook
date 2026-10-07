@@ -9,7 +9,7 @@ export async function GET() {
   return new Response(JSON.stringify(data, null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="daybook-${data.profile?.username ?? "export"}-${day}.json"`,
+      "Content-Disposition": `attachment; filename="nook-${data.profile?.username ?? "export"}-${day}.json"`,
       "Cache-Control": "no-store",
     },
   });

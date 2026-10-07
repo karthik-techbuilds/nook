@@ -6,7 +6,7 @@ import { INSTRUCTIONS, registerTools } from "@/lib/mcp/tools";
 // connector in Claude or any MCP client; it signs in through Supabase's OAuth server and the
 // consent page at /oauth/consent.
 const handler = withMcpAuth(
-  createMcpHandler(registerTools, { serverInfo: { name: "daybook", version: "1.0.0" }, instructions: INSTRUCTIONS }),
+  createMcpHandler(registerTools, { serverInfo: { name: "nook", version: "1.0.0" }, instructions: INSTRUCTIONS }),
   verifyToken,
   { required: true, resourceMetadataPath: "/.well-known/oauth-protected-resource/api/mcp" },
 );

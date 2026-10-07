@@ -5,7 +5,7 @@ import { emailToUsername } from "@/lib/auth";
 import { requireUser } from "@/lib/session";
 import { decideConsent } from "./actions";
 
-export const metadata: Metadata = { title: "Connect to Daybook" };
+export const metadata: Metadata = { title: "Connect to Nook" };
 
 // Supabase's OAuth server sends AI apps that connect (Claude, Gemini, ChatGPT) here. The proxy
 // has already sent signed-out visitors to /login and back.
@@ -26,7 +26,7 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
   return (
     <section className={`${ui.card} flex flex-col gap-4`}>
       <div className="flex flex-col gap-1">
-        <h2 className={ui.h2}>Connect {app} to Daybook?</h2>
+        <h2 className={ui.h2}>Connect {app} to Nook?</h2>
         {username && <p className={ui.muted}>Signed in as @{username}</p>}
       </div>
       <div className="flex flex-col gap-2 text-sm">
@@ -35,7 +35,7 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
           <li>Read your habits, streaks, energy and sleep, and the plans of your spaces</li>
           <li>Import plans into your private plan or a space you&apos;re in</li>
         </ul>
-        <p className={ui.muted}>Daybook&apos;s connector never shows housemates&apos; private items, changes your account or ticks habits for you.</p>
+        <p className={ui.muted}>Nook&apos;s connector never shows housemates&apos; private items, changes your account or ticks habits for you.</p>
       </div>
       {failed && <p className={ui.notice}>That didn&apos;t work. Try again, or start connecting again from your AI app.</p>}
       <div className="flex gap-2">

@@ -11,7 +11,7 @@ import { createTokenClient } from "../supabase/token";
 // as the Claude card on the Import screen, as MCP tools. Every tool acts as the
 // signed-in user through RLS, never with the secret key.
 
-export const INSTRUCTIONS = `Daybook is the user's app for habits, goals, to-dos and meal prep. Plans use the daybook.plan/v1 JSON format.
+export const INSTRUCTIONS = `Nook is the user's app for habits, goals, to-dos and meal prep. Plans use the daybook.plan/v1 JSON format.
 - Call get_plan_format before writing a plan, and list_spaces to choose where it goes ("me" or a shared space).
 - Include only the sections that change. An import replaces each section it contains, and habits missing from a habits section are archived. Goals and to-dos are only ever added or updated.
 - Keep existing habit keys (get_plan shows them) so streaks carry over.
@@ -23,7 +23,7 @@ type Ctx = { http?: { authInfo?: { token: string; extra?: Record<string, unknown
 function asUser(ctx: Ctx) {
   const auth = ctx.http?.authInfo;
   const userId = auth?.extra?.userId;
-  if (!auth || typeof userId !== "string") throw new Error("Not signed in to Daybook.");
+  if (!auth || typeof userId !== "string") throw new Error("Not signed in to Nook.");
   return { supabase: createTokenClient(auth.token), userId };
 }
 
@@ -125,7 +125,7 @@ export function registerTools(server: McpServer) {
     {
       title: "Import a plan",
       description:
-        "Applies a plan to Daybook in one transaction and records it in import history. Run preview_plan and get the user's agreement first.",
+        "Applies a plan to Nook in one transaction and records it in import history. Run preview_plan and get the user's agreement first.",
       inputSchema: z.object({ destination, plan }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     },

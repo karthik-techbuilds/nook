@@ -10,7 +10,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <header className="mx-auto flex w-full max-w-lg items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <span className="font-semibold tracking-tight">Daybook</span>
+        <span className="font-semibold tracking-tight">Nook</span>
         <span className="-mr-2 flex">
           <Link
             href="/spaces"

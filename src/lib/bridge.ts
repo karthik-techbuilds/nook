@@ -41,7 +41,7 @@ export async function claudeInstructions(supabase: SupabaseClient, userId: strin
     loadSpaces(supabase),
   ]);
   const about = [
-    "## About me in Daybook",
+    "## About me in Nook",
     "",
     username ? `- My username is \`${username}\`.` : null,
     spaces.length
@@ -120,9 +120,9 @@ export async function myWeekForClaude(supabase: SupabaseClient, userId: string, 
   ]);
 
   const out: string[] = connector
-    ? [`Daybook data for ${formatDay(from)} to ${formatDay(today)} (today is ${formatDay(today)}). Days on the minimum version still count toward streaks.`]
+    ? [`Nook data for ${formatDay(from)} to ${formatDay(today)} (today is ${formatDay(today)}). Days on the minimum version still count toward streaks.`]
     : [
-        `Here's my week in Daybook, my habit app (${formatDay(from)} to ${formatDay(today)}, today is ${formatDay(today)}).`,
+        `Here's my week in Nook, my habit app (${formatDay(from)} to ${formatDay(today)}, today is ${formatDay(today)}).`,
         "Please review it with me: what went well, where I slipped and what might explain it, and one or two small changes for next week. Days on the minimum version still count.",
         "If we change the plan, export a daybook.plan/v1 file with only the sections that change, keeping existing habit keys. (The format rules are in my project instructions. If you don't have them, ask me for them.)",
       ];

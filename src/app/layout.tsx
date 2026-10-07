@@ -14,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Daybook", template: "%s · Daybook" },
+  title: { default: "Nook", template: "%s · Nook" },
   description: "Habits, meal prep and plans for you and the people you live with.",
-  appleWebApp: { capable: true, title: "Daybook", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Nook", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

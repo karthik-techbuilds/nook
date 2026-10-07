@@ -52,7 +52,7 @@ export function ShareInvite({ code, spaceName }: { code: string; spaceName: stri
     const url = `${window.location.origin}/join/${code}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: `Join ${spaceName} on Daybook`, url });
+        await navigator.share({ title: `Join ${spaceName} on Nook`, url });
         return;
       } catch {
         // Cancelled or unsupported: fall through to copying.

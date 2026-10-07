@@ -70,7 +70,7 @@ Streaks are computed in the app from the last ~400 days of logs. No stored count
 
 ## 3. Plan format (`daybook.plan/v1`)
 
-> "Daybook" is a placeholder until the app name is final.
+> The app was called "Daybook" before it was renamed Nook. The format identifiers (`daybook.plan/v1`, `daybook.export/v1`) keep the old name so existing plan files and Claude project instructions keep working.
 
 One JSON format serves Claude imports, your seed plan, templates shared with friends, and data export.
 
@@ -267,7 +267,7 @@ Built (3 Oct 2026):
 
 ### Claude connector (step 8)
 
-A remote MCP server, so Claude reads Daybook and imports plans directly, on the Claude subscription (no API bill). It works in claude.ai (web and mobile), Claude Desktop and Claude Code. Copy and paste still works for anyone without it.
+A remote MCP server, so Claude reads Nook and imports plans directly, on the Claude subscription (no API bill). It works in claude.ai (web and mobile), Claude Desktop and Claude Code. Copy and paste still works for anyone without it.
 
 - **Endpoint:** `/api/mcp` (`mcp-handler`, stateless, so it runs as a normal Vercel function).
 - **Sign-in:** Supabase's OAuth 2.1 server, with dynamic client registration. Claude finds it through `/.well-known/oauth-protected-resource/api/mcp`, sends you to `/oauth/consent` (username + PIN if signed out), and you tap Allow. The token is an ordinary Supabase access token for you, so **RLS applies exactly as in the app**. The connector never uses the secret key.
@@ -324,7 +324,7 @@ From a review Claude wrote after using the connector:
 
 ## 9. Decisions (2 Oct 2026)
 
-1. **App name:** Daybook. The auth placeholder email domain stays `users.habit-tracker.app` so existing accounts keep working.
+1. **App name:** Nook. The auth placeholder email domain stays `users.habit-tracker.app` so existing accounts keep working.
 2. **Who can replace a space's meal plan:** any member, with import history visible to all.
 3. **Shared habit ticks:** space members see each other's ticks on shared `each` habits only. Private habits are never visible.
 4. **Meal plan cadence:** repeats weekly until replaced.

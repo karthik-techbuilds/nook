@@ -31,7 +31,7 @@ export function ImportForm({
 
   async function copyErrors(errors: string[]) {
     await navigator.clipboard.writeText(
-      `The Daybook app couldn't import that plan. Please fix these problems and send the full corrected JSON again:\n\n${errors
+      `The Nook app couldn't import that plan. Please fix these problems and send the full corrected JSON again:\n\n${errors
         .map((e) => `- ${e}`)
         .join("\n")}`,
     );

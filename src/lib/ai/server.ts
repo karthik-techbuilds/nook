@@ -23,7 +23,7 @@ async function knownNames(supabase: SupabaseClient): Promise<string[]> {
 // next.config.ts traces the doc into the server build.
 export async function systemInstruction() {
   const spec = await readFile(path.join(process.cwd(), "docs/plan-format.md"), "utf8");
-  return `You write plans for Daybook, a habit and meal-prep app.\n\n${spec.trim()}\n\n${SAFETY_RULES}`;
+  return `You write plans for Nook, a habit and meal-prep app.\n\n${spec.trim()}\n\n${SAFETY_RULES}`;
 }
 
 export type BuiltRequest = { destination: Destination; prompt: string; warnings: string[]; currentHabits: Record<string, unknown>[] };

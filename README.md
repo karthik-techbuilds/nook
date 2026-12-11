@@ -1,20 +1,26 @@
 # Nook
 
-A personal app for you and the people you live with: habits and streaks, weekly meal prep, and plans imported from Claude. Personal finances come later.
+A shared daily planner for habits, meals and goals. Plans can be built in a Claude chat and imported in one step, or generated in the app with an LLM.
 
-The MVP plan and decisions are in [`docs/PLAN.md`](docs/PLAN.md).
+Nook is a personal project, built with [Claude Code](https://claude.com/claude-code). Stack: Next.js 16 (App Router) as a PWA, TypeScript, Supabase (auth, Postgres, row-level security), deployed on Vercel.
 
-- **Private groups.** Each group sees only its own members and shared data. One person can be in several groups.
-- **Habits** — daily check-ins and streaks (scope TBD: personal-only vs. visible to the group).
-- **Health & fitness** — logging weight, workouts, and other personal metrics (scope TBD).
-- **Expenses** — personal spending, possibly split/shared within a group (scope TBD).
+## Features
 
-Stack: Next.js 16 (App Router), Supabase (auth + Postgres + row-level security).
+- **Spaces:** private groups for the people you live with. Each space sees only its own members and shared data, and one person can be in several spaces.
+- **Today:** a daily check-in. Tap to tick, use "Minimum" for a scaled-down day, count things like water, and log energy and sleep. Yesterday stays editable.
+- **Habits:** streaks with a "don't miss twice" rule, an 8-week calendar, pausing, and shared habits that housemates can join or leave.
+- **Meals:** Week, Prep, Groceries and Guide tabs. Prep and grocery ticks sync live between housemates, prep steps have timers, and the grocery list copies as text.
+- **Goals and to-dos,** linked to the habits that serve them.
+- **Plan import:** paste a `daybook.plan/v1` file, preview exactly what will change, then apply it. The format is documented in [`docs/plan-format.md`](docs/plan-format.md).
+- **Your data:** export everything as JSON, or delete your account, from Settings.
 
-Built so far: sign-in, the app shell, spaces (create, invite, join, leave), and **plan import**: paste a `daybook.plan/v1` file from Claude, preview the changes, apply. **Today** is the daily check-in: tap to tick, "Minimum" for a scaled-down day, counts for things like water, streaks with "don't miss twice", energy and sleep, and yesterday stays editable. **Habits** shows streaks, an 8-week calendar, pause and join/leave for shared habits. **Meals** has Week, Prep, Groceries and Guide tabs: prep and grocery ticks are shared live with housemates, prep steps have timers, and the grocery list copies as text for Instamart or WhatsApp. **Import** also has the Claude bridge: copy the format instructions into a Claude Project once, then copy your week (streaks, misses, energy and sleep, current plan) into a chat for a review and paste back the plan Claude sends. **Settings** exports all your data as JSON and can delete your account. **Generate** (from Import) builds a plan from a short form with the Gemini free tier, showing exactly what's sent first; it needs `GEMINI_API_KEY` (see `.env.example`).
+## AI features
 
-- Plan format, including instructions for Claude: [`docs/plan-format.md`](docs/plan-format.md)
-- A starter plan: [`plans/examples/starter-plan.json`](plans/examples/starter-plan.json). A sample shared week: [`plans/examples/sample-household-week.json`](plans/examples/sample-household-week.json)
+- **Claude connector (MCP server).** A remote MCP server at `/api/mcp` lets Claude read your week and import new plans directly, without copy and paste. It offers six tools (`get_plan_format`, `list_spaces`, `get_my_week`, `get_plan`, `preview_plan`, `import_plan`). Sign-in uses Supabase's OAuth server, so every call runs as you, under the same row-level security as the app, and Claude previews changes and asks before importing. Code: [`src/lib/mcp/`](src/lib/mcp/).
+- **Plan generation.** A short form builds a plan with an LLM (Gemini free tier). Output is structured JSON checked against the plan schema, personal details are scrubbed before anything is sent, each user has a daily cap, and the app shows exactly what will be sent first. All model calls go through one provider module, so switching models means changing one file. Code: [`src/lib/ai/`](src/lib/ai/).
+- **Claude bridge without an API.** Copy the format instructions into a Claude Project once, then copy your week (streaks, misses, energy and sleep, current plan) into a chat for a review and paste back the plan Claude sends.
+
+The design decisions and build order are in [`docs/PLAN.md`](docs/PLAN.md). Example plans: [`plans/examples/starter-plan.json`](plans/examples/starter-plan.json) and [`plans/examples/sample-household-week.json`](plans/examples/sample-household-week.json).
 
 ## Setup
 
@@ -52,3 +58,7 @@ node --env-file=.env.local scripts/reset-pin.mjs <username> <new 6-digit PIN>
 - The secret key is used only in admin scripts (like PIN reset). Everything else runs as the signed-in user under row-level security.
 - In the app, a group is called a **space**. Create one under Spaces and share its invite link. An owner can replace a leaked link.
 - The placeholder sign-in domain stays `users.habit-tracker.app` after the rename, so existing accounts keep working.
+
+## License
+
+[MIT](LICENSE)

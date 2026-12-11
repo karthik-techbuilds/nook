@@ -20,29 +20,29 @@ describe.skipIf(!dbTestsEnabled)("apply_plan against Supabase", () => {
   afterAll(() => deleteTestUsers([me, mate]));
 
   it("imports the personal plan", async () => {
-    const { preview, error } = await importText(me, read("plans/my-plan.json"), null);
+    const { preview, error } = await importText(me, read("plans/examples/starter-plan.json"), null);
     expect(error).toBeNull();
-    expect(preview.habits?.added).toHaveLength(11);
+    expect(preview.habits?.added).toHaveLength(5);
     const { data: habits } = await me.client.from("habits").select("key").eq("scope_id", me.id);
-    expect(habits).toHaveLength(11);
+    expect(habits).toHaveLength(5);
     const { data: plan } = await me.client.from("plans").select("starts_on, targets").eq("scope_id", me.id).single();
-    expect(plan).toMatchObject({ starts_on: "2026-10-05", targets: { kcal: 1850 } });
+    expect(plan).toMatchObject({ starts_on: "2026-10-05", targets: { waterL: 3 } });
   });
 
   it("shows a re-import of the same plan as no change", async () => {
-    const { preview } = await importText(me, read("plans/my-plan.json"), null);
-    expect(preview.habits).toMatchObject({ added: [], changed: [], archived: [], unchanged: 11 });
+    const { preview } = await importText(me, read("plans/examples/starter-plan.json"), null);
+    expect(preview.habits).toMatchObject({ added: [], changed: [], archived: [], unchanged: 5 });
   });
 
   it("archives a dropped habit and restores it when it returns", async () => {
-    const plan = JSON.parse(read("plans/my-plan.json"));
+    const plan = JSON.parse(read("plans/examples/starter-plan.json"));
     plan.habits = plan.habits.filter((h: { key: string }) => h.key !== "bag-packed");
     const dropped = await importText(me, JSON.stringify(plan), null);
     expect(dropped.preview.habits?.archived).toEqual(["Bag packed for tomorrow"]);
     const { data: archived } = await me.client.from("habits").select("archived_at").eq("key", "bag-packed").single();
     expect(archived?.archived_at).not.toBeNull();
 
-    const back = await importText(me, read("plans/my-plan.json"), null);
+    const back = await importText(me, read("plans/examples/starter-plan.json"), null);
     expect(back.preview.habits?.restored).toEqual(["Bag packed for tomorrow"]);
   });
 
@@ -103,7 +103,7 @@ describe.skipIf(!dbTestsEnabled)("apply_plan against Supabase", () => {
 
   it("keeps notes written in the app when a plan leaves them out", async () => {
     await me.client.from("habits").update({ notes: "My own cue" }).eq("scope_id", me.id).eq("key", "reading");
-    const plan = JSON.parse(read("plans/my-plan.json"));
+    const plan = JSON.parse(read("plans/examples/starter-plan.json"));
     const { preview } = await importText(me, JSON.stringify(plan), null);
     expect(preview.habits?.changed).toEqual([]);
     const { data } = await me.client.from("habits").select("notes").eq("scope_id", me.id).eq("key", "reading").single();

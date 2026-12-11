@@ -1,0 +1,48 @@
+{
+  "format": "daybook.plan/v1",
+  "name": "Starter plan · 8 weeks",
+  "startsOn": "2026-10-05",
+  "notes": "A generic example plan for trying the app and for tests.",
+  "targets": { "waterL": 3 },
+  "phases": [
+    { "name": "Phase 1", "weeks": [1, 4] },
+    { "name": "Phase 2", "weeks": [5, 8] }
+  ],
+  "habits": [
+    {
+      "key": "morning-stretch",
+      "name": "Morning stretch",
+      "protected": true,
+      "minimum": "2 minutes"
+    },
+    {
+      "key": "exercise",
+      "name": "Exercise",
+      "schedule": { "days": ["mon", "wed", "fri"] },
+      "time": "07:30",
+      "minimum": "10 minutes of anything",
+      "notes": "Any activity counts: a walk, a run or a class."
+    },
+    {
+      "key": "water",
+      "name": "Water",
+      "measure": { "type": "count", "target": 3, "unit": "litres" }
+    },
+    {
+      "key": "reading",
+      "name": "Reading",
+      "minimum": "One page"
+    },
+    {
+      "key": "bag-packed",
+      "name": "Bag packed for tomorrow",
+      "time": "21:30"
+    }
+  ],
+  "guide": [
+    {
+      "title": "The rules",
+      "body": "**Never miss twice.** One missed day is fine. Two in a row is a pattern.\n\n**Scale down, never skip.** The minimum version keeps the streak."
+    }
+  ]
+}

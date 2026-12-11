@@ -26,7 +26,7 @@ describe.skipIf(!dbTestsEnabled)("Claude bridge and export", () => {
     await mate.client.rpc("join_group", { p_code: space!.invite_code });
 
     for (const [text, group] of [
-      [read("plans/my-plan.json"), null],
+      [read("plans/examples/starter-plan.json"), null],
       [read("plans/examples/sample-household-week.json").replaceAll("dev_me", me.username), spaceId],
       [JSON.stringify({ format: "daybook.plan/v1", name: "House habits", habits: [
         { key: "evening-walk", name: "Evening walk together", participants: [me.username, mate.username] },
@@ -42,7 +42,7 @@ describe.skipIf(!dbTestsEnabled)("Claude bridge and export", () => {
     const plan = await exportPlan(me.client, { userId: me.id });
     const { preview, error } = await importText(me, JSON.stringify(plan), null);
     expect(error).toBeNull();
-    expect(preview.habits).toMatchObject({ added: [], changed: [], archived: [], unchanged: 11 });
+    expect(preview.habits).toMatchObject({ added: [], changed: [], archived: [], unchanged: 5 });
     expect(preview.recipes?.added ?? []).toEqual([]);
     expect(preview.guide?.added ?? []).toEqual([]);
     expect(preview.meals?.before).toBe(preview.meals?.after);

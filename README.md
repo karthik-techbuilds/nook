@@ -14,7 +14,7 @@ Stack: Next.js 16 (App Router), Supabase (auth + Postgres + row-level security).
 Built so far: sign-in, the app shell, spaces (create, invite, join, leave), and **plan import**: paste a `daybook.plan/v1` file from Claude, preview the changes, apply. **Today** is the daily check-in: tap to tick, "Minimum" for a scaled-down day, counts for things like water, streaks with "don't miss twice", energy and sleep, and yesterday stays editable. **Habits** shows streaks, an 8-week calendar, pause and join/leave for shared habits. **Meals** has Week, Prep, Groceries and Guide tabs: prep and grocery ticks are shared live with housemates, prep steps have timers, and the grocery list copies as text for Instamart or WhatsApp. **Import** also has the Claude bridge: copy the format instructions into a Claude Project once, then copy your week (streaks, misses, energy and sleep, current plan) into a chat for a review and paste back the plan Claude sends. **Settings** exports all your data as JSON and can delete your account. **Generate** (from Import) builds a plan from a short form with the Gemini free tier, showing exactly what's sent first; it needs `GEMINI_API_KEY` (see `.env.example`).
 
 - Plan format, including instructions for Claude: [`docs/plan-format.md`](docs/plan-format.md)
-- Your starting plan: [`plans/my-plan.json`](plans/my-plan.json). A sample shared week: [`plans/examples/sample-household-week.json`](plans/examples/sample-household-week.json)
+- A starter plan: [`plans/examples/starter-plan.json`](plans/examples/starter-plan.json). A sample shared week: [`plans/examples/sample-household-week.json`](plans/examples/sample-household-week.json)
 
 ## Setup
 

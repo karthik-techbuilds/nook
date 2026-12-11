@@ -16,7 +16,7 @@ const empty: CurrentState = {
 };
 
 describe("plan files in the repo", () => {
-  const files = ["plans/my-plan.json", "plans/examples/sample-household-week.json"];
+  const files = ["plans/examples/starter-plan.json", "plans/examples/sample-household-week.json"];
   it.each(files)("%s is a valid plan", (file) => {
     const r = parsePlanText(readFileSync(file, "utf8"));
     expect(r.ok ? [] : r.errors).toEqual([]);

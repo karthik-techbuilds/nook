@@ -7,7 +7,7 @@ import { createTestUser, dbTestsEnabled, deleteTestUsers, type TestUser } from "
 import { readForm } from "./request";
 import { buildRequest, generate } from "./server";
 
-const plan = readFileSync("plans/my-plan.json", "utf8");
+const plan = readFileSync("plans/examples/starter-plan.json", "utf8");
 const form = (destination = "me", keepHabits = false) => {
   const f = new FormData();
   const fields = { destination, goal: "lose", weeks: "4", people: "1", ageRange: "25–34", sex: "male", heightCm: "175", weightKg: "82", activity: "light", exerciseDays: "4", notes: "Cooking with Housemate (test)" };
